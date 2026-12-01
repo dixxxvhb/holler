@@ -176,6 +176,11 @@ export function ChatScreen({ chatId }: { chatId: string }) {
       await s.open({ noCam: cam === 'voice' });
       s.setLook(look);
       s.onLevel = v => setLevel(v);
+      s.onSound = st => {
+        if (st === 'lost') toast('No sound coming in. Reconnecting the mic...', undefined, 4000);
+        else if (st === 'fixed') toast('Sound is back.');
+        else toast('The mic is not picking up sound. Stop and try again.', undefined, 8000);
+      };
       if (!s.glOk && !s.noCam && previewRef.current && !previewRef.current.contains(s.video)) { s.video.className = `raw-video ${s.facing === 'user' ? 'mirror' : ''}`; previewRef.current.appendChild(s.video); }
       // once per device: make sure effects actually record; if not, quietly use the plain camera. The camera only
       // wakes when someone is about to use it now, so the test runs before it counts as on (the record button and
@@ -470,6 +475,11 @@ export function ChatScreen({ chatId }: { chatId: string }) {
     if (!rec) return;
     if (rec.duration < 1) { toast('Too short. Tap once to start, tap again to send.'); return; }
     if (rec.blob.size < 1000) { toast('That one came out empty. Please try again.'); return; }
+    // a dead mic (pure digital silence the whole take) never goes out without asking. Mimed game turns are left alone.
+    if (rec.silent && !(turn && (turn.kind === 'charades' || turn.kind === 'zoom'))) {
+      const go = await ask({ title: 'No sound on this one', body: 'The mic picked up nothing at all, so this holler would play silent. Send it anyway, or toss it and record again?', yes: 'Send it silent', no: 'Toss it' });
+      if (!go) { toast('Tossed. Tap to record again.'); return; }
+    }
     // drawings are one-shot: clear them after a send (a Charades drawing used to stay on for the next holler)
     // text on the picture stays on until you remove it (Dixon's call, 11-26)
     const clearInk = () => { if (s.strokes.length) { s.strokes = []; s.markDirty(); bump(x => x + 1); } };

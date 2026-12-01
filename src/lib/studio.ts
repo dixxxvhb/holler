@@ -14,6 +14,8 @@ export type CardLayer = { label: string; text: string; sub: string; opts?: strin
 export type Recording = {
   blob: Blob; mime: string; ext: string; duration: number; w: number; h: number; thumb: Blob | null;
   kind: 'video' | 'audio'; effects: Record<string, unknown>;
+  /** true when the mic sent nothing but digital silence for the whole take (a dead mic, not a quiet room) */
+  silent?: boolean;
 };
 
 function pickMime(kind: 'video' | 'audio'): { mime: string; ext: string } {
@@ -86,6 +88,17 @@ export class Studio {
   private meter: { ctx: AudioContext; an: AnalyserNode; src: MediaStreamAudioSourceNode } | null = null;
   private voiceNode: { inG: GainNode; outG: GainNode; stop: () => void } | null = null;
   private recSrc: MediaStreamAudioSourceNode | null = null;
+  // ---- sound guard (12-01) ----
+  // An iPhone can leave a held mic 'live' but muted, or feeding pure zeros, after the app was in the background,
+  // a call or Siri. Hollers went out with no sound that way (one to Brittin 11-30: 154 s of exact zeros). The guard
+  // listens to the raw mic during a take; a muted track or 1.5 s of exact zeros gets a fresh mic swapped in mid-take
+  // (the recorder records the Web Audio bus, so it never notices). A real mic in a quiet room is never exactly zero.
+  /** 'lost' = no sound, reconnecting; 'fixed' = sound is back; 'dead' = could not get sound back */
+  onSound?: (state: 'lost' | 'fixed' | 'dead') => void;
+  private rawAn: AnalyserNode | null = null;
+  private guardT = 0;
+  private heard = false;
+  private guarded = false;
   private bus: GainNode | null = null;
   /** every look used in this recording, for the record */
   looksUsed = new Set<string>();
@@ -405,15 +418,21 @@ export class Studio {
     if (this.noCam) kind = 'audio';
     if (this.recording) throw new Error('already recording');
     this.recKind = kind;
-    const mic = this.stream.getAudioTracks()[0];
+    let mic: MediaStreamTrack | undefined = this.stream.getAudioTracks()[0];
+    // a mic the phone muted behind our back records silence: get a fresh one before the take, not after
+    if (!mic || mic.readyState !== 'live' || mic.muted) {
+      try { const t = await freshMic(true); if (t) { this.setMic(t); mic = t; } } catch (e) { console.warn('mic refresh', e); }
+    }
     let audioTrack: MediaStreamTrack | undefined = mic;
+    this.heard = false; this.guarded = false; this.rawAn = null;
     this.looksUsed = new Set([this.look]); this.voicesUsed = new Set([this.voice]);
     try {
       const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new AC();
       if (ctx.state === 'suspended') await ctx.resume();
       if (ctx.state !== 'running') throw new Error('audio asleep');
-      const src = ctx.createMediaStreamSource(new MediaStream([mic]));
+      const src = ctx.createMediaStreamSource(new MediaStream([mic!]));
+      const raw = ctx.createAnalyser(); raw.fftSize = 2048; src.connect(raw); this.rawAn = raw;
       const an = ctx.createAnalyser(); an.fftSize = 512; this.analyser = an;
       const dest = ctx.createMediaStreamDestination();
       const bus = ctx.createGain(); bus.connect(dest); bus.connect(an);
@@ -421,7 +440,8 @@ export class Studio {
       this.audio = { ctx, stop: () => { this.voiceNode?.stop(); this.voiceNode = null; this.recSrc = null; this.bus = null; } };
       await this.routeVoice(this.voice);
       audioTrack = dest.stream.getAudioTracks()[0];
-    } catch (e) { console.warn('voice off', e); audioTrack = mic; this.audio?.ctx.close().catch(() => {}); this.audio = null; this.analyser = null; }
+      this.guarded = true;
+    } catch (e) { console.warn('voice off', e); audioTrack = mic; this.audio?.ctx.close().catch(() => {}); this.audio = null; this.analyser = null; this.rawAn = null; }
 
     let tracks: MediaStreamTrack[] = [];
     if (kind === 'video') {
@@ -444,6 +464,64 @@ export class Studio {
     this.rec = rec; this.t0 = performance.now(); this.pausedMs = 0; this.pausedAt = 0; this.endedAt = 0;
     (rec as unknown as { _ext: string })._ext = ext;
     this.thumbP = kind === 'video' ? new Promise(res => setTimeout(() => this.snapshot().then(res), 450)) : Promise.resolve(null);
+    this.startGuard(rec);
+  }
+
+  /** Put a new mic track into this studio's stream (the camera picture is left alone). */
+  private setMic(t: MediaStreamTrack) {
+    if (!this.stream) return;
+    for (const old of this.stream.getAudioTracks()) if (old !== t) this.stream.removeTrack(old);
+    if (!this.stream.getAudioTracks().includes(t)) this.stream.addTrack(t);
+  }
+
+  private startGuard(rec: MediaRecorder) {
+    clearInterval(this.guardT);
+    const buf = new Float32Array(2048);
+    let deadSince = 0, tries = 0, fixing = false, lost = false, gaveUp = false;
+    const fix = async () => {
+      if (fixing || gaveUp) return;
+      if (tries >= 3) { gaveUp = true; this.onSound?.('dead'); return; }
+      fixing = true; tries++;
+      if (!lost) { lost = true; this.onSound?.('lost'); }
+      try {
+        const t = await freshMic(true);
+        const ctx = this.audio?.ctx;
+        if (t && ctx && this.rec === rec) {
+          this.setMic(t);
+          const src = ctx.createMediaStreamSource(new MediaStream([t]));
+          const old = this.recSrc;
+          if (this.voiceNode) src.connect(this.voiceNode.inG); else if (this.bus) src.connect(this.bus);
+          if (this.rawAn) src.connect(this.rawAn);
+          this.recSrc = src;
+          try { old?.disconnect(); } catch { /* */ }
+        }
+      } catch (e) { console.warn('mic swap', e); }
+      deadSince = performance.now(); fixing = false;
+    };
+    this.guardT = window.setInterval(() => {
+      if (this.rec !== rec) { clearInterval(this.guardT); return; }
+      if (rec.state === 'paused') { deadSince = 0; return; }
+      const ctx = this.audio?.ctx;
+      // iPhone can put the audio context in 'interrupted' or 'suspended' mid-take, which also records zeros
+      if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {});
+      const mic = this.stream?.getAudioTracks()[0];
+      if (!this.rawAn) {
+        // plain path (no Web Audio): can't listen or swap, but a muted mic can still be called out
+        if (mic && (mic.muted || mic.readyState !== 'live') && !lost) { lost = true; gaveUp = true; this.onSound?.('dead'); }
+        return;
+      }
+      this.rawAn.getFloatTimeDomainData(buf);
+      let peak = 0; for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i]); if (v > peak) peak = v; }
+      if (peak > 0 && !(mic && mic.muted)) {
+        this.heard = true; deadSince = 0;
+        if (lost && !gaveUp) { lost = false; this.onSound?.('fixed'); }
+        return;
+      }
+      if (mic && (mic.muted || mic.readyState !== 'live')) { void fix(); return; }
+      const now = performance.now();
+      if (!deadSince) deadSince = now;
+      else if (now - deadSince > 1500) void fix();
+    }, 250);
   }
 
   /** Put a voice chain between the mic and the recorder; swaps cleanly mid-recording. */
@@ -509,6 +587,8 @@ export class Studio {
       await done;
     }
     this.stopping = false;
+    clearInterval(this.guardT);
+    const silent = this.guarded && !this.heard;
     if (this.rec === rec) {
       this.rec = null; this.endedAt = 0; this.analyser = null; this.dropCapTrack();
       this.audio?.stop(); this.audio?.ctx.close().catch(() => {}); this.audio = null;
@@ -519,7 +599,7 @@ export class Studio {
     const ext = mime.includes('webm') ? 'webm' : this.recKind === 'audio' ? 'm4a' : 'mp4';
     const thumb = await Promise.race([this.thumbP, new Promise<null>(r => setTimeout(() => r(null), 1500))]);
     const { w, h } = this.size;
-    return { blob, mime, ext, duration, w, h, thumb, kind: this.recKind,
+    return { blob, mime, ext, duration, w, h, thumb, kind: this.recKind, silent,
       effects: { look: this.look, voice: this.voice, looks: [...this.looksUsed], voices: [...this.voicesUsed], text: this.text?.text || null, card: this.card ? this.card.text : undefined, scribbles: this.strokes.length > 0 } };
   }
 
@@ -528,6 +608,7 @@ export class Studio {
   private dropCapTrack() { this.capTrack?.stop(); this.capTrack = null; }
 
   cancel() {
+    clearInterval(this.guardT);
     this.dropCapTrack();
     if (this.rec) { this.rec.ondataavailable = null; this.stopping = true; try { this.rec.stop(); } catch { /* */ } this.stopping = false; this.rec = null; this.endedAt = 0; }
     this.audio?.stop(); this.audio?.ctx.close().catch(() => {}); this.audio = null; this.analyser = null;
@@ -552,6 +633,8 @@ export class Studio {
 // or a chat closed (11-27). Flipping swaps the camera track only.
 const shared: { cam: MediaStreamTrack | null; mic: MediaStreamTrack | null; facing: string } = { cam: null, mic: null, facing: '' };
 const live = (t: MediaStreamTrack | null): boolean => !!t && t.readyState === 'live';
+/** live and not muted by the phone: a muted mic stays 'live' but records silence */
+const hearing = (t: MediaStreamTrack | null): boolean => live(t) && !t!.muted;
 const camConstraints = (facing: string): MediaTrackConstraints =>
   ({ facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } });
 const micConstraints: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
@@ -559,8 +642,12 @@ const micConstraints: MediaTrackConstraints = { echoCancellation: true, noiseSup
 async function acquire(facing: string, forceCam = false) {
   cancelRelease();
   const camOk = live(shared.cam) && shared.facing === facing && !forceCam;
-  if (camOk && live(shared.mic)) { shared.cam!.enabled = true; return; }
-  if (live(shared.mic)) {
+  if (camOk && hearing(shared.mic)) { shared.cam!.enabled = true; return; }
+  if (camOk && live(shared.mic)) {
+    // camera fine, mic muted by the phone: swap the mic only
+    try { await freshMic(true); shared.cam!.enabled = true; return; } catch { /* fall through to a full ask */ }
+  }
+  if (hearing(shared.mic)) {
     // mic is still held, so this page is still capturing: a camera-only ask doesn't prompt again.
     // Phones can only run one camera at a time, so stop the old one first.
     if (!camOk) {
@@ -576,10 +663,21 @@ async function acquire(facing: string, forceCam = false) {
   shared.cam = s.getVideoTracks()[0]; shared.mic = s.getAudioTracks()[0]; shared.facing = facing;
 }
 
+/** A mic that really sends sound. force = always ask anew (the held one is muted or feeding zeros). With the camera
+ *  still capturing, an audio-only ask does not prompt again on iPhone. */
+async function freshMic(force = false): Promise<MediaStreamTrack | null> {
+  if (!force && hearing(shared.mic)) return shared.mic;
+  const s = await navigator.mediaDevices.getUserMedia({ audio: micConstraints });
+  const t = s.getAudioTracks()[0] || null;
+  if (t && shared.mic && shared.mic !== t) shared.mic.stop();
+  if (t) shared.mic = t;
+  return t;
+}
+
 /** Mic only (voice-only mode): asks for the mic alone, and never for the camera. */
 async function acquireMic() {
   cancelRelease();
-  if (live(shared.mic)) return;
+  if (hearing(shared.mic)) return;
   shared.mic?.stop(); shared.mic = null;
   const s = await navigator.mediaDevices.getUserMedia({ audio: micConstraints });
   shared.mic = s.getAudioTracks()[0];
