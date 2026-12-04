@@ -28,7 +28,7 @@ export function RoundStart({ open, kind, onClose, chat, me, onStarted }: {
   const [busy, setBusy] = useState(false);
   const usedKey = `holler.poker.${chat.id}`;
   const cards = useMemo(() => pokerCards(pdeck, usedIn(usedKey)), [pdeck, usedKey, open]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (open) { setWho(others.slice(0, 4).map(o => o.id)); setCi(0); } }, [open, others]);
+  useEffect(() => { if (open) { setWho(others.slice(0, 4).map(o => o.id)); setCi(0); } }, [open, others.map(o => o.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps -- a chat refresh makes a new list; only a change of people resets the picks
   const card = cards[ci % cards.length];
   const line = [me.id, ...who];
   const min = kind === 'poker' ? 3 : 2;

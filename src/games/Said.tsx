@@ -28,7 +28,7 @@ export function SaidStart({ open, onClose, chat, me, onStarted }: {
   const others = useMemo(() => chat.members.filter(m => m.id !== me.id), [chat.members, me.id]);
   const [who, setWho] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) setWho(others.slice(0, 5).map(o => o.id)); }, [open, others]);
+  useEffect(() => { if (open) setWho(others.slice(0, 5).map(o => o.id)); }, [open, others.map(o => o.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps -- a chat refresh makes a new list; only a change of people resets the picks
   const toggle = (id: string) => setWho(o => (o.includes(id) ? o.filter(x => x !== id) : o.length >= 5 ? o : [...o, id]));
   const line = [me.id, ...who];
   const start = async () => {

@@ -149,15 +149,25 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
     next();
   };
 
+  // seen once it actually plays (a note once it is shown), not when swiped past or still loading
+  const seenIds = useRef(new Set<string>());
+  const markSeen = () => {
+    if (!polo || seenIds.current.has(polo.id)) return;
+    seenIds.current.add(polo.id);
+    if (polo.author !== me.id && !polo.views.some(v => v.who === me.id)) {
+      api.view(polo.id).then(() => liveSend(polo.chat, 'view', { id: polo.id })).catch(() => { seenIds.current.delete(polo.id); });
+    }
+  };
+
   // load media + mark watched
   useEffect(() => {
     if (!polo) return;
     let gone = false;
     setSrc(null); setT(0); setPaused(false); setNeedTap(false); setDl(null); shown.current = new Set(); clearTimeout(textTimer.current);
-    if (polo.author !== me.id && !polo.views.some(v => v.who === me.id)) {
-      api.view(polo.id).then(() => liveSend(polo.chat, 'view', { id: polo.id })).catch(() => {});
-    }
+    // stop the last one now: left playing under the next one's download, it was heard, and its end skipped this one
+    const v = vid.current; if (v && v.getAttribute('src')) { v.pause(); v.removeAttribute('src'); v.load(); }
     if (polo.kind === 'text') {
+      markSeen();
       setLoading(false); vid.current?.pause();
       const ms = Math.min(9000, 2500 + (polo.body || '').split(/\s+/).length * 280);
       textTimer.current = window.setTimeout(next, ms);
@@ -309,7 +319,7 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
           onLoadedData={() => setLoading(false)} onCanPlay={() => setLoading(false)} onTimeUpdate={onTime} onEnded={ended}
           onError={() => { if (vid.current?.getAttribute('src')) { setLoading(false); toast('This one would not play here'); } }}
           onPlay={() => { const e = vid.current; if (e) e.playbackRate = speed; }}
-          onPlaying={() => { if (filming) mark(true); else void startFilm(); }} onPause={() => mark(false)} onSeeked={() => mark()} onRateChange={() => mark()}
+          onPlaying={() => { markSeen(); if (filming) mark(true); else void startFilm(); }} onPause={() => mark(false)} onSeeked={() => mark()} onRateChange={() => mark()}
           onClick={orig && swap ? e => { e.stopPropagation(); setSwap(false); } : undefined} />
         {orig && origSrc && (
           <SyncedVideo src={origSrc} sync={sync} main={mainEl} className={swap ? 'p-video g-orig-big' : 'g-pip'} onClick={() => setSwap(s => !s)} />

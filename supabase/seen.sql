@@ -1,3 +1,4 @@
+-- SUPERSEDED (12-03): the live function has moved on (see finish-idempotent.sql / later games*.sql). Re-running this file would undo later fixes. Do not run.
 -- Seen receipts on the home screen: who has watched the latest holler in each chat.
 create or replace function holler.chat_summary(p_chat uuid, p_me uuid) returns jsonb
 language sql stable security definer set search_path = holler as $$

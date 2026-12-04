@@ -43,7 +43,7 @@ export function SpotStart({ open, onClose, chat, me, onStarted }: {
   const [who, setWho] = useState<string[]>([]);
   const [deck, setDeck] = useState('mixed');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) setWho(others.slice(0, 4).map(o => o.id)); }, [open, others]);
+  useEffect(() => { if (open) setWho(others.slice(0, 4).map(o => o.id)); }, [open, others.map(o => o.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps -- a chat refresh makes a new list; only a change of people resets the picks
   const toggle = (id: string) => setWho(o => (o.includes(id) ? o.filter(x => x !== id) : o.length >= 4 ? o : [...o, id]));
   const line = [me.id, ...who];
   const start = async () => {
@@ -89,7 +89,7 @@ export function SpotLive({ game, studio, recording, onDone, onFail }: {
   const lockTimer = useRef(0);
   // the questions arrive the moment recording starts (a retake starts over with the same three)
   useEffect(() => {
-    if (!recording) { clearTimeout(lockTimer.current); setI(0); setPicks([]); setLocked(null); done.current = false; return; }
+    if (!recording) { clearTimeout(lockTimer.current); setQids(null); setI(0); setPicks([]); setLocked(null); done.current = false; return; }
     let gone = false;
     void api.gameBegin(game.id).then(g => { if (gone) return; setQids(g.qids || []); setShownAt(Date.now()); })
       .catch(e => { if (gone) return; toast(`${(e as Error).message || 'The questions would not load'}. Try again in a moment.`); onFail?.(); });
@@ -144,7 +144,8 @@ export function SpotPage({ game, chat, me, onClose, onTakeTurn, onChanged }: {
   const person = personIn(chat, me);
   const playing = game.status === 'playing';
   const [watch, setWatch] = useState<SpotTake | null>(null);
-  const seen = useRef<Set<string>>(new Set(JSON.parse(localStorage.getItem(`holler.spotseen.${game.id}`) || '[]')));
+  const [seenFirst] = useState(() => { try { return new Set<string>(JSON.parse(localStorage.getItem(`holler.spotseen.${game.id}`) || '[]')); } catch { return new Set<string>(); } });
+  const seen = useRef(seenFirst);
   useEffect(() => { void api.game(game.id).then(onChanged).catch(() => {}); }, [game.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const act = async (f: () => Promise<Game>, done?: string) => {
     try { const g = await f(); onChanged(g); liveSend(chat.id, 'chat', { game: g.id }); if (done) toast(done); } catch (e) { toast((e as Error).message); }

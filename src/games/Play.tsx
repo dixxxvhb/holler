@@ -59,7 +59,7 @@ export function StartSheet({ open, onClose, chat, me, onStarted }: {
   const [order, setOrder] = useState<string[]>([]);
   const [sec, setSec] = useState(10);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) { setPi(0); setOrder(shuffle(others.map(o => o.id)).slice(0, 4)); } }, [open, others]);
+  useEffect(() => { if (open) { setPi(0); setOrder(shuffle(others.map(o => o.id)).slice(0, 4)); } }, [open, others.map(o => o.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps -- a chat refresh makes a new list; only a change of people resets the picks
   const phrase = deck[pi % deck.length];
   const line = [me.id, ...order];
   const person = (id: string) => (id === me.id ? me : chat.members.find(m => m.id === id));

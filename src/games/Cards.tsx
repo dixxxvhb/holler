@@ -54,7 +54,7 @@ export function CardStart({ open, onClose, chat, me, onStarted }: {
   const [meFirst, setMeFirst] = useState(true);
   const [stack, setStack] = useState(() => { try { return localStorage.getItem('holler.lastcard.stack') === '1'; } catch { return false; } });
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) setPick(others.slice(0, 5).map(o => o.id)); }, [open, others]);
+  useEffect(() => { if (open) setPick(others.slice(0, 5).map(o => o.id)); }, [open, others.map(o => o.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps -- a chat refresh makes a new list; only a change of people resets the picks
   const toggle = (id: string) => setPick(p => (p.includes(id) ? p.filter(x => x !== id) : p.length >= 5 ? p : [...p, id]));
   const start = async () => {
     setBusy(true);
@@ -201,7 +201,7 @@ export function CardPage({ game, chat, me, float, onClose, onChanged, onRematch 
       {game.last && <p className="lc-last">{describe(game.last as CardEvent, name)}</p>}
 
       {playing && inGame && hand.length > 0 && (<>
-        {myTurn && !game.drawn && hand.length === 2 && (
+        {myTurn && hand.length === 2 && (
           <button className={`lc-call ${call ? 'on' : ''}`} onClick={() => setCall(c => !c)} aria-pressed={call}>
             {call ? 'Last card! Now play one' : 'Tap to call Last card before you play'}
           </button>

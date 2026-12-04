@@ -26,7 +26,7 @@ export function DuelStart({ open, kind, onClose, chat, me, onStarted }: {
   const [who, setWho] = useState<string | null>(null);
   const [meFirst, setMeFirst] = useState(true);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) setWho(others.length === 1 ? others[0].id : null); }, [open, others]);
+  useEffect(() => { if (open) setWho(others.length === 1 ? others[0].id : null); }, [open, others.map(o => o.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps -- a chat refresh makes a new list; only a change of people resets the picks
   const them = others.find(o => o.id === who);
   const start = async () => {
     if (!who) return;

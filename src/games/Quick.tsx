@@ -25,7 +25,7 @@ export function QuickStart({ open, kind, onClose, chat, me, onStarted }: {
   const [sec, setSec] = useState(90);
   const [deck, setDeck] = useState('mixed');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) { setWho(others.slice(0, 4).map(o => o.id)); if (kind === 'words') void loadDict().catch(() => {}); } }, [open, others, kind]);
+  useEffect(() => { if (open) { setWho(others.slice(0, 4).map(o => o.id)); if (kind === 'words') void loadDict().catch(() => {}); } }, [open, others.map(o => o.id).join(), kind]); // eslint-disable-line react-hooks/exhaustive-deps -- a chat refresh makes a new list; only a change of people resets the picks
   const toggle = (id: string) => setWho(o => (o.includes(id) ? o.filter(x => x !== id) : o.length >= 4 ? o : [...o, id]));
   const line = [me.id, ...who];
   const start = async () => {
@@ -101,7 +101,11 @@ export function QuickPage({ game, chat, me, onClose, onChanged }: {
     if (g) setGoing(true);
   };
   const finish = async (play: { words: string[] } | { answers: { pick: number; ms: number }[] }) => {
-    const g = await act(() => api.gamePlay(game.id, play));
+    // a hand-in whose answer got lost comes back from the retry as "already played": it did land, so fetch the game
+    const g = await act(() => api.gamePlay(game.id, play).catch(async e => {
+      if (/already played/i.test((e as Error).message)) return api.game(game.id);
+      throw e;
+    }));
     if (g) { dropGo(game.id); setGoing(false); }
     return !!g;
   };
@@ -320,7 +324,8 @@ function TriviaGo({ game, onDone, onClose }: { game: Game; onDone: (answers: { p
   useEffect(() => { if (left <= 0 && reveal === null && i < qids.length) answer(-1); }); // eslint-disable-line react-hooks/exhaustive-deps
   if (!q) return (
     <div className="g-page q-go">
-      <p className="g-meta">{failed ? "Your answers didn't go through." : 'Sending your answers...'}</p>
+      <p className="g-meta">{i < qids.length ? 'This question would not load. Reload Holler and try again.' : failed ? "Your answers didn't go through." : 'Sending your answers...'}</p>
+      {i < qids.length && <button className="link-btn" onClick={onClose}>Back</button>}
       {failed && <><button className="btn g-go wide" onClick={() => void handIn()}>Try again</button><button className="link-btn" onClick={onClose}>Back</button></>}
     </div>
   );

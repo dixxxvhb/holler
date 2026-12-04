@@ -1,3 +1,4 @@
+-- SUPERSEDED (12-03): the live function has moved on (see finish-idempotent.sql / later games*.sql). Re-running this file would undo later fixes. Do not run.
 -- Refuse to publish an empty recording.
 create or replace function public.holler_finish_polo(p_token text, p_polo uuid, p_duration real, p_w int, p_h int, p_transcript text, p_effects jsonb, p_has_thumb boolean)
 returns jsonb language plpgsql security definer set search_path = holler, public as $$

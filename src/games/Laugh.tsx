@@ -33,7 +33,7 @@ export function LaughStart({ open, onClose, chat, me, onStarted }: {
   const [who, setWho] = useState<string[]>([]);
   const [sec, setSec] = useState(15);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) setWho(others.slice(0, 4).map(o => o.id)); }, [open, others]);
+  useEffect(() => { if (open) setWho(others.slice(0, 4).map(o => o.id)); }, [open, others.map(o => o.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps -- a chat refresh makes a new list; only a change of people resets the picks
   const toggle = (id: string) => setWho(o => (o.includes(id) ? o.filter(x => x !== id) : o.length >= 4 ? o : [...o, id]));
   const line = [me.id, ...who];
   const start = async () => {

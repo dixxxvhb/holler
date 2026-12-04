@@ -8,6 +8,7 @@ export type Outgoing = {
   key: string; chat: string; me: string; rec: Recording; transcript: string | null;
   polo: Polo; progress: number; error?: string; cancelled?: boolean; done?: boolean; serverId?: string;
   running?: boolean; abort?: AbortController; tus?: string | null; reservedAt?: number;
+  fatal?: boolean; onSent?: (p: Polo) => void;
 };
 
 const items = new Map<string, Outgoing>();
@@ -53,7 +54,16 @@ export async function resumeOutbox(me: string, onSent?: (p: Polo) => void) {
     const stale = Date.now() - sv.at > 100 * 60 * 1000; // path reservations last 2 hours
     const o = make(sv.key, sv.chat, me, sv.rec, sv.transcript);
     if (!stale && sv.serverId) { o.serverId = sv.serverId; o.polo.path = sv.path ?? null; o.polo.thumb = sv.thumb ?? null; o.tus = sv.tus ?? null; o.reservedAt = sv.at; }
-    else if (sv.serverId) void api.deletePolo(sv.serverId).catch(() => { /* a fresh spot gets reserved below; the old one is just let go */ });
+    else if (sv.serverId) {
+      // it may have gone out already (the app closed before it could note that): finishing again is safe and
+      // hands it back, so never delete a holler that was delivered. Only one that never landed is let go.
+      try {
+        const fin = await api.finishPolo(sv.serverId, { duration: sv.rec.duration, w: sv.rec.w, h: sv.rec.h, transcript: sv.transcript, effects: sv.rec.effects, hasThumb: !!sv.thumb });
+        void forget(sv.key); URL.revokeObjectURL(o.polo.pending!.localUrl!); if (o.polo.pending?.thumbUrl) URL.revokeObjectURL(o.polo.pending.thumbUrl);
+        liveSend(sv.chat, 'polo', { id: fin.id }); onSent?.(fin);
+        continue;
+      } catch { void api.deletePolo(sv.serverId).catch(() => { /* a fresh spot gets reserved below; the old one is just let go */ }); }
+    }
     items.set(o.key, o);
     void run(o, onSent);
   }
@@ -91,9 +101,10 @@ function release(o: Outgoing, ms: number) {
 }
 
 async function run(o: Outgoing, onSent?: (p: Polo) => void) {
+  if (onSent) o.onSent = onSent; // kept, so an automatic retry still puts the sent holler in the thread
   if (o.running || o.done || o.cancelled) return; // the online event and a Retry tap can land together
   o.running = true; o.abort = new AbortController();
-  o.error = undefined; emit(); void awake(true);
+  o.error = undefined; o.fatal = false; emit(); void awake(true);
   const stoppedAt = Date.now();
   const signal = o.abort.signal;
   try {
@@ -133,10 +144,11 @@ async function run(o: Outgoing, onSent?: (p: Polo) => void) {
     });
     o.done = true; emit(); void forget(o.key); release(o, 60_000);
     liveSend(o.chat, 'polo', { id: fin.id });
-    onSent?.(fin);
+    o.onSent?.(fin);
   } catch (e) {
     if (o.cancelled) { void cleanup(o); return; }
     o.error = e instanceof Error ? e.message : 'Could not send';
+    o.fatal = !!(e as { fatal?: boolean }).fatal; // refused for good: only a Retry tap tries again, not every wake
     emit();
   } finally { o.running = false; void awake(false); }
 }
@@ -171,7 +183,7 @@ async function cleanup(o: Outgoing) {
 }
 
 if (typeof window !== 'undefined') {
-  const kick = () => { for (const o of items.values()) if (o.error && !o.done && !o.cancelled) void run(o); };
+  const kick = () => { for (const o of items.values()) if (o.error && !o.fatal && !o.done && !o.cancelled) void run(o); };
   window.addEventListener('online', kick);
   // back on screen after the phone slept or the sender switched apps: pick unfinished sends back up,
   // and the screen lock is let go when hidden, so ask for it again

@@ -429,7 +429,8 @@ export class Studio {
     try {
       const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new AC();
-      if (ctx.state === 'suspended') await ctx.resume();
+      // WebKit can leave resume() pending with no tap behind it (a timer start): never wait on it for long
+      if (ctx.state === 'suspended') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 1000))]);
       if (ctx.state !== 'running') throw new Error('audio asleep');
       const src = ctx.createMediaStreamSource(new MediaStream([mic!]));
       const raw = ctx.createAnalyser(); raw.fftSize = 2048; src.connect(raw); this.rawAn = raw;
@@ -453,7 +454,13 @@ export class Studio {
     if (audioTrack) tracks.push(audioTrack);
     const { mime, ext } = pickMime(kind);
     const bits = kind === 'audio' ? { audioBitsPerSecond: AUDIO_BITS } : { videoBitsPerSecond: opts.videoBits ?? VIDEO_BITS, audioBitsPerSecond: AUDIO_BITS };
-    const rec = new MediaRecorder(new MediaStream(tracks), mime ? { mimeType: mime, ...bits } : bits);
+    let rec: MediaRecorder;
+    try { rec = new MediaRecorder(new MediaStream(tracks), mime ? { mimeType: mime, ...bits } : bits); }
+    catch (e) {   // let go of what this take opened, so the next try starts clean
+      this.audio?.stop(); this.audio?.ctx.close().catch(() => {}); this.audio = null; this.analyser = null; this.rawAn = null;
+      this.capTrack?.stop(); this.capTrack = null;
+      throw e;
+    }
     // each recorder keeps its own pieces, so one take can never pick up (or wipe) another's
     const chunks: Blob[] = []; this.chunks = chunks; (rec as unknown as { _chunks: Blob[] })._chunks = chunks;
     rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };

@@ -204,14 +204,21 @@ export function upload(path: string, blob: Blob, onProgress?: (f: number) => voi
   const attempt = () => new Promise<void>((resolve, reject) => {
     if (signal?.aborted) { reject(stopped()); return; }
     const xhr = new XMLHttpRequest();
-    signal?.addEventListener('abort', () => { xhr.abort(); reject(stopped()); }, { once: true });
+    const onAbort = () => { xhr.abort(); reject(stopped()); };
+    signal?.addEventListener('abort', onAbort, { once: true });
+    // back on screen after the phone slept: a request frozen meanwhile may never answer, so start it over
+    const onWake = () => { xhr.abort(); reject(new Error('network')); };
+    window.addEventListener('holler-wake', onWake, { once: true });
+    const done = () => { signal?.removeEventListener('abort', onAbort); window.removeEventListener('holler-wake', onWake); };
     xhr.open('POST', `${SB_URL}/storage/v1/object/holler/${path}`);
+    xhr.timeout = 180_000;
     xhr.setRequestHeader('apikey', SB_KEY);
     xhr.setRequestHeader('Authorization', `Bearer ${SB_KEY}`);
     xhr.setRequestHeader('content-type', blob.type || 'application/octet-stream');
     xhr.setRequestHeader('cache-control', 'max-age=31536000');
     xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
     xhr.onload = () => {
+      done();
       if (xhr.status < 300) resolve();
       else if (/already exists|Duplicate/i.test(xhr.responseText)) resolve();
       else {
@@ -222,7 +229,8 @@ export function upload(path: string, blob: Blob, onProgress?: (f: number) => voi
         reject(Object.assign(new Error(msg), { fatal, detail: xhr.responseText }));
       }
     };
-    xhr.onerror = () => reject(new Error('network'));
+    xhr.onerror = () => { done(); reject(new Error('network')); };
+    xhr.ontimeout = () => { done(); reject(new Error('network')); };
     xhr.send(blob);
   });
   return (async () => {
@@ -332,6 +340,18 @@ export function uploadResumable(path: string, blob: Blob, opts: { known?: string
 // A holler is downloaded once, whole, into Cache Storage, and played from there. Never streamed as well.
 const CACHE = 'holler-media-v1';
 const urlMemo = new Map<string, Promise<string>>();
+// every entry pins a whole video in memory, so keep the last few and let the rest go (iPhone kills a
+// Home Screen app that holds too much, and a relaunch asks for the camera again)
+const URL_MEMO_MAX = 10;
+function memo(path: string, p: Promise<string>) {
+  urlMemo.delete(path); urlMemo.set(path, p);
+  while (urlMemo.size > URL_MEMO_MAX) {
+    const [old, op] = urlMemo.entries().next().value!;
+    urlMemo.delete(old);
+    // let the player switch away first; a revoked URL still playing would stop
+    void op.then(u => { if (u.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(u), 30_000); }, () => {});
+  }
+}
 type Dl = { p: Promise<Blob>; loaded: number; total: number; subs: Set<(f: number) => void> };
 const downloads = new Map<string, Dl>(); // one network fetch per file, shared by whoever asks meanwhile
 let watching = 0; // downloads someone is waiting on to play right now; prefetch steps aside for them
@@ -375,6 +395,7 @@ function download(path: string, onProgress?: (f: number) => void): Promise<Blob>
  *  Falls back to the public URL when Cache Storage is not available. */
 export function mediaUrl(path: string, onProgress?: (f: number) => void): Promise<string> {
   let p = urlMemo.get(path);
+  if (p) { urlMemo.delete(path); urlMemo.set(path, p); } // most recently used last
   if (!p) {
     p = (async () => {
       const url = publicUrl(path);
@@ -389,7 +410,7 @@ export function mediaUrl(path: string, onProgress?: (f: number) => void): Promis
       }
     })();
     p.catch(() => urlMemo.delete(path));
-    urlMemo.set(path, p);
+    memo(path, p);
   } else if (onProgress) {
     const d = downloads.get(path); // someone else started it: listen in
     if (d) { watching++; d.subs.add(onProgress); if (d.total) onProgress(Math.min(1, d.loaded / d.total)); const done = () => { watching--; }; d.p.then(done, done); }
@@ -446,7 +467,7 @@ async function pump() {
   } finally { prefetching = false; }
 }
 export async function seedCache(path: string, blob: Blob) {
-  urlMemo.set(path, Promise.resolve(URL.createObjectURL(blob)));
+  memo(path, Promise.resolve(URL.createObjectURL(blob)));
   try {
     const cache = await caches.open(CACHE);
     await cache.put(publicUrl(path), new Response(blob, { headers: { 'content-type': blob.type } }));

@@ -43,6 +43,19 @@ export function ChatScreen({ chatId }: { chatId: string }) {
   const studio = useRef<Studio | null>(null);
   const [camState, setCamState] = useState<'off' | 'starting' | 'on' | 'denied'>('off');
   const [panel, setPanel] = useState<Panel>(null);
+  // on a short phone an open panel squeezes the rail: keep the tool that is on in view
+  const railRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const rail = railRef.current, on = rail?.querySelector<HTMLElement>('.rail-btn.on');
+    if (!rail || !on) return;
+    // only the rail scrolls (scrollIntoView could nudge the whole page on iPhone)
+    const t = window.setTimeout(() => {
+      const below = on.offsetTop + on.offsetHeight - (rail.scrollTop + rail.clientHeight);
+      const above = rail.scrollTop - on.offsetTop;
+      if (below > 0) rail.scrollBy({ top: below + 4, behavior: 'smooth' }); else if (above > 0) rail.scrollBy({ top: -above - 4, behavior: 'smooth' });
+    }, 260);
+    return () => clearTimeout(t);
+  }, [panel]);
   const [look, setLook] = useState<LookId>(lookId(prefs.look));
   const [voice, setVoice] = useState<VoiceId>((prefs.voice as VoiceId) || 'none');
   // how this phone takes part: camera, voice only, or notes and games (a camera that won't behave shouldn't lock anyone out)
@@ -174,6 +187,8 @@ export function ChatScreen({ chatId }: { chatId: string }) {
       const s = studio.current; s.voice = voice; s.simple = isSimple(); s.amt = amt;
       s.onCutout = st => { setCut(st); if (st === 'failed') toast('Background looks could not load here. Try again on wifi, or on a newer phone.'); };
       await s.open({ noCam: cam === 'voice' });
+      // left the room while the camera was waking: put it back to sleep instead of leaving the light on
+      if (studio.current !== s) { s.dispose(); releaseSoon(releaseMs()); return; }
       s.setLook(look);
       s.onLevel = v => setLevel(v);
       s.onSound = st => {
@@ -188,6 +203,7 @@ export function ChatScreen({ chatId }: { chatId: string }) {
       let tested = ''; try { tested = localStorage.getItem('holler.camtest2') || ''; } catch { /* */ }
       if ((tested === '' || tested.startsWith('unsure')) && s.glOk && !s.noCam) {
         await new Promise(r => setTimeout(r, 1500));
+        if (studio.current !== s) return;   // left the room meanwhile; its cleanup already put the camera away
         const ran = !!s.stream && !s.recording;   // went back to sleep first: test again next time it wakes
         const ok = ran ? await s.selfTest() : null;
         const tries = Number(tested.split(':')[1] || 0) + 1;
@@ -769,7 +785,7 @@ export function ChatScreen({ chatId }: { chatId: string }) {
         <button className="icon-btn glass" onClick={() => setInfo(true)} aria-label="Chat info"><Icon name="info" /></button>
       </header>
 
-      <aside className={`rail ${recording ? 'live' : ''}`}>
+      <aside ref={railRef} className={`rail ${recording ? 'live' : ''}`}>
         {cam === 'on' && (!recording || (!aOnly && studio.current?.canFlipLive)) && <button className="rail-btn" onClick={() => void flip()} aria-label="Flip camera"><Icon name="flip" /><span>Flip</span></button>}
         {recording && studio.current?.canPause && <button className={`rail-btn ${paused ? 'set' : ''}`} onClick={togglePause} aria-label={paused ? 'Keep recording' : 'Pause'}><Icon name={paused ? 'play' : 'pause'} fill={paused ? 'currentColor' : undefined} /><span>{paused ? 'Resume' : 'Pause'}</span></button>}
         {!isSimple() && cam !== 'off' && <>
