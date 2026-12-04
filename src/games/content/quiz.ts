@@ -1,4 +1,10 @@
 // Trivia: the question bank, ported 2026-11-26 from Game Night (fam-game-night src/games/_quiz).
+// 12-03: 750 more in quiz-more-1..5 (50 per category). Check the whole bank with node scripts/quiz-check.mjs.
+import { MORE_1 } from './quiz-more-1'
+import { MORE_2 } from './quiz-more-2'
+import { MORE_3 } from './quiz-more-3'
+import { MORE_4 } from './quiz-more-4'
+import { MORE_5 } from './quiz-more-5'
 
 export type CatKey =
   | 'movies' | 'disney' | 'broadway' | 'dance' | 'pop'
@@ -55,7 +61,7 @@ export function catShort(k: CatKey | null | undefined): string {
 // Every fact was checked when written (sources noted where looked up). Stable facts only:
 // no current champions, prices or records likely to fall. Validated by questions.test.ts.
 
-export const QUESTIONS: Question[] = [
+const BASE: Question[] = [
   // Movies
   { id: 'movies-01', cat: 'movies', q: 'In The Wizard of Oz (1939), what color are Dorothy\'s famous slippers?', options: ['Ruby red', 'Silver', 'Gold', 'Emerald green'], answer: 0, difficulty: 1 },
   { id: 'movies-02', cat: 'movies', q: 'In Back to the Future (1985), what car does Doc Brown turn into a time machine?', options: ['Corvette', 'Mustang', 'Camaro', 'DeLorean'], answer: 3, difficulty: 1 },
@@ -522,3 +528,5 @@ export const QUESTIONS: Question[] = [
   { id: 'random-29', cat: 'random', q: 'What was the first item ever sold on eBay?', options: ['A Pez dispenser', 'A Beanie Baby', 'A used textbook', 'A broken laser pointer'], answer: 3, difficulty: 3, source: 'https://en.wikipedia.org/wiki/EBay' },
   { id: 'random-30', cat: 'random', q: 'Twitter\'s 2009 bird logo was named after a Boston Celtics legend. What was the bird called?', options: ['Paul', 'Kevin', 'Bill', 'Larry'], answer: 3, difficulty: 3, source: 'https://en.wikipedia.org/wiki/Twitter' },
 ]
+
+export const QUESTIONS: Question[] = [...BASE, ...MORE_1, ...MORE_2, ...MORE_3, ...MORE_4, ...MORE_5]

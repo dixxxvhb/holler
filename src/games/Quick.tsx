@@ -8,7 +8,7 @@ import { Icon } from '../ui/icons';
 import { shuffle } from './content/shuffle';
 import {
   TRIVIA_COUNT, TRIVIA_DECKS, TRIVIA_SEC, WORD_POINTS, allWords, answerPoints, dealRack, dropGo, loadDict, loadGo,
-  pickQuestions, question, saveGo, triviaScores, wordPoints, wordsScores,
+  pickQuestions, question, quizUsed, saveGo, triviaScores, wordPoints, wordsScores,
 } from './quickLogic';
 import { GAME_NAME, first, markUsed, owes, personIn, standings, usedIn } from './roundLogic';
 import './games.css';
@@ -40,7 +40,7 @@ export function QuickStart({ open, kind, onClose, chat, me, onStarted }: {
         markUsed(key, seed);
       } else {
         const key = `holler.trivia.${chat.id}`;
-        const qids = pickQuestions(deck, usedIn(key));
+        const qids = pickQuestions(deck, await quizUsed(key));
         g = await api.gameStart2(chat.id, 'trivia', line, { deck, qids });
         qids.forEach(id => markUsed(key, id));
       }

@@ -1,5 +1,6 @@
 // Seven Letters and Trivia: dealing, checking words, and scoring. Rules for who plays when live in supabase/games3.sql.
-import type { Game } from '../lib/api';
+import { api, type Game } from '../lib/api';
+import { usedIn } from './roundLogic';
 import { CATEGORIES, QUESTIONS, type CatKey, type Question } from './content/quiz';
 import { freshFirst, shuffle } from './content/shuffle';
 
@@ -49,6 +50,16 @@ export const TRIVIA_COUNT = 10;
 export const TRIVIA_DECKS: { id: 'mixed' | CatKey; label: string }[] = [{ id: 'mixed', label: 'Mixed' }, ...CATEGORIES.map(c => ({ id: c.key, label: c.short }))];
 const byId = new Map(QUESTIONS.map(q => [q.id, q]));
 export const question = (id: string): Question | undefined => byId.get(id);
+
+/** Every question this person has had, oldest first: the server's list across all their chats (games a
+ *  friend started count too), then this phone's own notes for this chat (newest). Never blocks a start. */
+export async function quizUsed(localKey: string): Promise<string[]> {
+  let server: string[] = [];
+  try { server = await Promise.race([api.quizUsed(), new Promise<string[]>((_, no) => setTimeout(() => no(new Error('slow')), 4000))]); } catch { /* offline or slow: this phone's notes still help */ }
+  const local = usedIn(localKey);
+  const seen = new Set(local);
+  return [...server.filter(id => !seen.has(id)), ...local];
+}
 
 /** Ten questions: fresh ones first, easy to hard, and spread across categories when mixed. */
 export function pickQuestions(deck: string, used: string[]): string[] {

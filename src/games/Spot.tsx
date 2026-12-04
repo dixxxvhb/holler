@@ -8,7 +8,7 @@ import { Avatar, Sheet, ago, toast } from '../ui/bits';
 import { Icon } from '../ui/icons';
 import { QUESTIONS } from './content/quiz';
 import { freshFirst, shuffle } from './content/shuffle';
-import { TRIVIA_DECKS, answerPoints, question } from './quickLogic';
+import { TRIVIA_DECKS, answerPoints, question, quizUsed } from './quickLogic';
 import { GAME_NAME, first, markUsed, owes, personIn, standings, usedIn } from './roundLogic';
 import './games.css';
 
@@ -50,7 +50,7 @@ export function SpotStart({ open, onClose, chat, me, onStarted }: {
     setBusy(true);
     try {
       const key = `holler.trivia.${chat.id}`;
-      const qids = dealSpot(line, deck, usedIn(key));
+      const qids = dealSpot(line, deck, await quizUsed(key));
       const g = await api.gameStart2(chat.id, 'spot', line, { deck, qids });
       Object.values(qids).flat().forEach(id => markUsed(key, id));
       liveSend(chat.id, 'chat', { game: g.id });
