@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holler: iPhone app pass, mockups</title>
+<meta name="claude:search" content="Mockups for making the Holler video message app look and act like an iPhone app. One scrolling page of numbered phone screens, today's screen beside the new one, with short notes: chats list, chat, camera, chat info, games, settings, sheets and menus. Dark page with bright color cards.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tilt+Warp&display=swap">
+<style>
+/* One scrolling page of numbered phone screens: today on the left, new on the right. Holler's own dark look, single theme on purpose. */
+:root{
+  --ground:#0f0d15;--ground-2:#181520;--surface:#211d2c;--surface-2:#2d2839;
+  --chalk:#f7f6fb;--chalk-2:rgba(247,246,251,.72);--chalk-3:rgba(247,246,251,.5);--seam:rgba(247,246,251,.10);
+  --on:#15121c;--on-2:rgba(21,18,28,.8);--danger:#ff5c6c;--live:#3ddc84;--rec:#ff3b4a;
+  --display:'Tilt Warp','Arial Black',system-ui,sans-serif;
+  --ui:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,'Segoe UI',Roboto,sans-serif;
+  --glass:rgba(46,42,60,.62);
+  --glass-edge:inset 0 0 0 1px rgba(255,255,255,.10),inset 0 1px 0 rgba(255,255,255,.22);
+  --sheen:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 46%,rgba(21,18,28,.10));
+  color-scheme:dark;
+}
+[data-room]{--deep:color-mix(in oklab,var(--room) 84%,#15121c)}
+[data-room=ember]{--room:#ff6a3d;--pat:repeating-linear-gradient(135deg,var(--deep) 0 12px,transparent 12px 24px)}
+[data-room=rose]{--room:#ff7aa2;--pat:radial-gradient(circle,var(--deep) 0 5px,transparent 5.6px) 0 0/24px 24px,radial-gradient(circle,var(--deep) 0 5px,transparent 5.6px) 12px 12px/24px 24px}
+[data-room=sky]{--room:#4cb3ff;--pat:repeating-radial-gradient(circle at 100% 0,transparent 0 14px,var(--deep) 14px 19px)}
+[data-room=violet]{--room:#a58bff;--pat:conic-gradient(var(--deep) 25%,transparent 0 50%,var(--deep) 0 75%,transparent 0) 0 0/32px 32px}
+[data-room=lime]{--room:#c6f432;--pat:linear-gradient(135deg,var(--deep) 25%,transparent 25%) -14px 0/28px 28px,linear-gradient(225deg,var(--deep) 25%,transparent 25%) -14px 0/28px 28px,linear-gradient(315deg,var(--deep) 25%,transparent 25%) 0 0/28px 28px,linear-gradient(45deg,var(--deep) 25%,transparent 25%) 0 0/28px 28px}
+[data-room=sun]{--room:#ffb02e;--pat:repeating-conic-gradient(from 0deg at 100% 100%,var(--deep) 0 5deg,transparent 5deg 10deg)}
+[data-room=sea]{--room:#4fd1a5;--pat:radial-gradient(circle at 50% 100%,transparent 0 8px,var(--deep) 8.5px 12px,transparent 12.5px) 0 0/28px 16px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--chalk);font:400 16px/1.5 var(--ui);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:44px 16px 110px}
+h1{font:400 clamp(38px,8vw,64px)/.98 var(--display);margin:0 0 18px;text-wrap:balance}
+h2{font:400 28px/1.1 var(--display);margin:0 0 6px;text-wrap:balance}
+p{margin:0 0 10px;color:var(--chalk-2);max-width:66ch}
+p b,li b,dd b{color:var(--chalk);font-weight:600}
+.lede{font-size:18px}
+.block{margin-top:64px}
+.block>h2{margin-bottom:14px}
+ol.tells,ul.acts{margin:0;padding:0;list-style:none;display:grid;gap:10px;max-width:760px}
+ol.tells{counter-reset:t}
+ol.tells li,ul.acts li{position:relative;padding:14px 16px 14px 54px;border-radius:18px;background:var(--surface);color:var(--chalk-2)}
+ol.tells li::before{counter-increment:t;content:counter(t);position:absolute;left:16px;top:12px;font:400 22px/1.2 var(--display);color:var(--chalk)}
+ul.acts li{padding-left:16px}
+.pick{display:inline-block;padding:2px 9px;border-radius:99px;background:#ffb02e;color:var(--on);font:700 12px/1.5 var(--ui);vertical-align:1px;margin-right:4px;white-space:nowrap}
+
+/* a numbered screen */
+.shot{margin-top:72px;scroll-margin-top:16px}
+.shot-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:22px}
+.num{flex:none;width:56px;height:56px;border-radius:18px 18px 18px 5px;background:var(--chalk);color:var(--on);display:grid;place-items:center;font:400 30px/1 var(--display)}
+.pair{display:flex;flex-wrap:wrap;gap:28px 32px;justify-content:center;align-items:flex-start}
+.col{flex:0 1 390px;min-width:0;margin:0;width:100%}
+.col figcaption{font:700 13px/1 var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--chalk-3);margin:0 0 10px 8px}
+.col figcaption.new{color:#c6f432}
+img.today{display:block;width:100%;height:auto;border-radius:48px;box-shadow:0 0 0 1px rgba(255,255,255,.14);opacity:.9}
+
+/* ---------- the phone ---------- */
+.ph{position:relative;width:100%;max-width:390px;aspect-ratio:390/844;margin:0 auto;border-radius:48px;overflow:hidden;background:var(--ground);box-shadow:0 0 0 1px rgba(255,255,255,.16),0 30px 60px -30px #000;font:400 15px/1.3 var(--ui);isolation:isolate;color:var(--chalk)}
+.ph.tall{aspect-ratio:auto}
+.ph :where(h3,h4,p){margin:0;max-width:none}
+.sb{position:absolute;inset:0 0 auto 0;height:47px;z-index:50;pointer-events:none;color:#fff}
+.sb b{position:absolute;left:36px;top:16px;font:600 16px/1 var(--ui)}
+.isl{position:absolute;left:50%;top:11px;width:120px;height:34px;margin-left:-60px;border-radius:20px;background:#000}
+.sbi{position:absolute;right:30px;top:17px;display:flex;gap:6px;align-items:center}
+.sbi svg{display:block;fill:#fff}
+.hi{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:rgba(255,255,255,.92);z-index:50}
+.ph[data-hi=dark] .hi{background:rgba(21,18,28,.85)}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);box-shadow:var(--glass-edge),0 8px 24px -10px rgba(0,0,0,.6)}
+.circ{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
+svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.ic.f{fill:currentColor;stroke:none}
+svg.ic.sm{width:16px;height:16px}
+
+.scr{position:absolute;inset:0;overflow:hidden}
+.roll{padding-top:96px}
+.topfade{position:absolute;inset:0 0 auto 0;height:132px;z-index:8;background:linear-gradient(180deg,var(--ground) 0,rgba(15,13,21,.94) 58%,rgba(15,13,21,0) 100%);pointer-events:none;opacity:0}
+.botfade{position:absolute;inset:auto 0 0 0;height:120px;z-index:8;background:linear-gradient(0deg,var(--ground) 0,rgba(15,13,21,0) 100%);pointer-events:none}
+.bar{position:absolute;top:49px;left:14px;right:14px;height:44px;z-index:10;display:flex;align-items:center;justify-content:space-between}
+.bar .st{position:absolute;left:0;right:0;text-align:center;font:400 19px/1 var(--display);opacity:0;pointer-events:none}
+.lt{padding:6px 20px 4px}
+.lt h3{font:400 36px/1 var(--display)}
+.lt p{font:600 15px/1.2 var(--ui);color:var(--chalk-2);margin-top:7px}
+.sec{font:400 20px/1.1 var(--display);margin:20px 20px 10px}
+
+/* chat cards: Holler's own look, kept */
+.cc{display:flex;align-items:center;gap:12px;margin:0 12px 10px;padding:12px;border-radius:26px;color:var(--on);background:var(--sheen),linear-gradient(90deg,var(--room) 0 56%,transparent 92%),var(--pat),var(--room);box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 14px 28px -14px color-mix(in oklab,var(--room) 70%,transparent)}
+.av{position:relative;width:56px;height:56px;border-radius:50%;background:var(--c,#4cb3ff);display:grid;place-items:center;font:400 19px/1 var(--display);color:var(--on);box-shadow:0 0 0 3px var(--on);flex:none}
+.av.s{width:32px;height:32px;font-size:12px;box-shadow:none}
+.av.m{width:40px;height:40px;font-size:14px;box-shadow:none}
+.av .dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--live);box-shadow:0 0 0 2px var(--ground-2)}
+.stack{display:flex}.stack .av+.av{margin-left:-8px}
+.cb{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.cb b{font:400 24px/1.05 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cb>span{font:600 15px/1.2 var(--ui);color:var(--on-2);display:flex;align-items:center;gap:6px}
+.cb .hot{color:var(--on);font-weight:700}
+.cb .tag{background:var(--on);color:var(--room);padding:5px 11px;border-radius:99px;font-size:13px;font-weight:700}
+.cb .tag i{width:9px;height:9px;border-radius:50%;background:var(--rec)}
+.cb .tag.w{color:#fff}
+.th{position:relative;width:76px;height:100px;border-radius:18px 18px 18px 5px;box-shadow:0 0 0 3px var(--on);flex:none;overflow:hidden}
+.th.nw{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--on);margin-right:3px}
+.th em{position:absolute;left:6px;top:6px;background:var(--on);color:#fff;border-radius:99px;padding:3px 8px 3px 6px;font:700 12px/1.2 var(--ui);font-style:normal;display:flex;gap:3px;align-items:center}
+.th em svg{width:10px;height:10px}
+.th.txt{background:#4cb3ff;color:var(--on);font:400 14px/1.15 var(--display);padding:8px}
+.th.none{background:var(--on);color:#fff;display:grid;place-items:center}
+.vid{background:radial-gradient(circle at 50% 40%,#e8c6a4 0 15%,transparent 15.8%),radial-gradient(ellipse 72% 40% at 50% 100%,var(--sh,#3d5f86) 0 98%,transparent 100%),linear-gradient(165deg,var(--b1,#7a6690),var(--b2,#2c2638))}
+
+/* tab bar */
+.tb{position:absolute;left:18px;right:18px;bottom:22px;height:62px;border-radius:31px;display:flex;padding:4px;z-index:40}
+.tb span{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 11px/1 var(--ui);color:var(--chalk-2);border-radius:27px;position:relative}
+.tb span.on{background:rgba(255,255,255,.15);color:var(--chalk);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.tb em{position:absolute;top:5px;left:calc(50% + 7px);min-width:18px;height:18px;border-radius:9px;background:var(--danger);color:#fff;font:700 11px/18px var(--ui);text-align:center;font-style:normal;padding:0 5px}
+
+/* screen 2: the title shrinking, on a loop */
+.anim .roll{animation:roll 11s cubic-bezier(.4,0,.2,1) infinite}
+.anim .bar .st,.anim .topfade{animation:st 11s linear infinite}
+@keyframes roll{0%,14%{transform:none}40%,74%{transform:translateY(-250px)}94%,100%{transform:none}}
+@keyframes st{0%,17%{opacity:0}30%,78%{opacity:1}88%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.anim .roll{animation:none;transform:translateY(-250px)}.anim .bar .st,.anim .topfade{animation:none;opacity:1}}
+
+/* chat */
+.wash{position:absolute;inset:0 0 auto 0;height:230px;background:linear-gradient(180deg,color-mix(in oklab,var(--room) 64%,var(--ground)) 0,color-mix(in oklab,var(--room) 30%,var(--ground)) 40%,var(--ground) 100%)}
+.chbar{position:absolute;top:50px;left:12px;right:12px;display:flex;align-items:center;gap:8px;z-index:10}
+.ttl{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.ttl b{font:400 20px/1.1 var(--display)}
+.ttl span{font:500 12.5px/1.2 var(--ui);color:var(--chalk-2)}
+.ttl.pill{flex:none;margin:0 auto;height:44px;border-radius:22px;padding:0 18px;justify-content:center}
+.cap{height:44px;border-radius:22px;display:flex;align-items:center;gap:8px;padding:0 11px 0 6px;flex:none}
+.thr{position:absolute;top:112px;left:12px;right:12px;bottom:184px;display:flex;flex-direction:column;gap:9px}
+.thr .mine{align-self:flex-end;display:flex;gap:8px}
+.tile{position:relative;width:98px;height:126px;border-radius:20px 20px 20px 6px;overflow:hidden;box-shadow:0 0 0 2px var(--surface-2);flex:none}
+.tile .du{position:absolute;left:6px;bottom:6px;background:var(--on);color:#fff;border-radius:8px;padding:2px 6px;font:700 12px/1.3 var(--ui);font-variant-numeric:tabular-nums}
+.tile .av{position:absolute;right:5px;bottom:5px;width:24px;height:24px;font-size:9px;box-shadow:0 0 0 2px var(--on)}
+.tile .ck{position:absolute;right:6px;top:6px;width:20px;height:20px;border-radius:50%;background:var(--on);color:#fff;display:grid;place-items:center}
+.tile .ck svg{width:12px;height:12px;stroke-width:3}
+.tile.theirs .du{left:auto;right:6px}.tile.theirs .av{right:auto;left:5px}
+.watch{align-self:center;display:flex;align-items:center;gap:8px;height:46px;padding:0 22px;border-radius:23px;background:var(--sheen),var(--room);color:var(--on);font:700 16px/1 var(--ui);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 12px 24px -12px var(--room);margin:5px 0}
+.note{align-self:flex-start;background:#4cb3ff;color:var(--on);font:600 16px/1.25 var(--ui);padding:10px 16px;border-radius:20px 20px 20px 6px;box-shadow:0 0 0 3px #fff;margin-left:3px}
+.deck{position:absolute;left:8px;right:8px;bottom:8px;height:168px;border-radius:40px;padding:0 0 16px;background:var(--sheen),var(--room);display:flex;align-items:center;justify-content:space-evenly;color:var(--on);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 -14px 34px -14px rgba(0,0,0,.7);z-index:9}
+.deck .k{display:flex;flex-direction:column;align-items:center;gap:6px;font:700 13px/1 var(--ui);width:84px}
+.puck{width:54px;height:54px;border-radius:50%;background:var(--on);color:#fff;display:grid;place-items:center}
+.live{width:86px;height:98px;border-radius:22px 22px 22px 6px;background:var(--pat),var(--room);box-shadow:0 0 0 3px var(--on);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.live .av{width:40px;height:40px;font-size:14px}
+.live u{width:30px;height:30px;border-radius:50%;background:var(--rec);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--on)}
+
+/* camera */
+.vf{position:absolute;inset:0;background:radial-gradient(circle 56px at 50% 35%,#e8c6a4 0 98%,transparent 100%),radial-gradient(ellipse 170px 190px at 50% 72%,#34506e 0 99%,transparent 100%),linear-gradient(170deg,#77648c,#2c2638 72%)}
+.rail{position:absolute;right:10px;top:112px;width:60px;border-radius:30px;padding:12px 0;display:flex;flex-direction:column;gap:13px;align-items:center;z-index:10}
+.rail span{display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11px/1 var(--ui)}
+.rail .on{color:var(--room)}
+.recb{width:86px;height:86px;border-radius:50%;background:var(--on);display:grid;place-items:center;box-shadow:0 0 0 5px color-mix(in oklab,var(--room) 70%,#15121c),0 0 0 9px var(--on)}
+.recb i{width:30px;height:30px;border-radius:50%;background:var(--rec)}
+.deck.cam{flex-direction:column;justify-content:center;gap:9px;height:182px;padding:0 0 20px}
+.deck.cam .rowk{display:flex;align-items:center;justify-content:space-evenly;width:100%}
+.deck.cam p{font:600 12.5px/1.2 var(--ui);color:var(--on);text-align:center}
+
+/* sheets, groups, rows */
+.behind{position:absolute;inset:0}
+.behind.blur{filter:blur(13px) brightness(.55);transform:scale(1.04)}
+.dim{position:absolute;inset:0;background:rgba(8,7,12,.5);z-index:45}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:58px;border-radius:38px 38px 0 0;background:var(--ground-2);overflow:hidden;z-index:46;box-shadow:0 -20px 50px -20px #000}
+.sheet.float{left:8px;right:8px;bottom:8px;top:auto;border-radius:40px;padding-bottom:26px}
+.sh-head{position:relative;display:flex;align-items:center;justify-content:space-between;padding:20px 12px 12px 20px;background:var(--sheen),linear-gradient(90deg,var(--room) 0 46%,color-mix(in oklab,var(--room) 60%,transparent) 62%,transparent 82%),var(--pat),var(--room);color:var(--on)}
+.sh-head::before{content:'';position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--on);opacity:.3}
+.sh-head h3{font:400 26px/1 var(--display)}
+.sh-head .circ{width:36px;height:36px;background:var(--on);color:#fff}
+.gh{font:600 13px/1.2 var(--ui);color:var(--chalk-2);margin:16px 32px 7px}
+.gf{font:400 12.5px/1.4 var(--ui);color:var(--chalk-3);margin:7px 32px 0}
+.grp{margin:0 16px;border-radius:22px;background:var(--surface);overflow:hidden}
+.grp+.grp{margin-top:12px}
+.rw{position:relative;display:flex;align-items:center;gap:12px;min-height:50px;padding:9px 16px;font:400 16px/1.25 var(--ui)}
+.rw+.rw::before{content:'';position:absolute;top:0;left:16px;right:0;height:1px;background:var(--seam)}
+.rw.av-row+.rw.av-row::before{left:68px}
+.rw .v{margin-left:auto;color:var(--chalk-2);display:flex;align-items:center;gap:6px;flex:none}
+.rw .chev{width:14px;height:14px;color:var(--chalk-3);stroke-width:2.6}
+.rw .two{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rw .two small{font:400 12.5px/1.35 var(--ui);color:var(--chalk-3)}
+.rw.col{flex-direction:column;align-items:stretch;gap:8px;padding:11px 16px 12px}
+.rw .ph-txt{color:var(--chalk-3)}
+.rw.red{color:var(--danger);justify-content:center;font-weight:600}
+.rw.act{color:var(--acc,#4cb3ff);font-weight:600}
+.sw{width:51px;height:31px;border-radius:16px;background:#3a3547;position:relative;flex:none;margin-left:auto}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.sw.on{background:var(--acc,#4cb3ff)}.sw.on::after{left:22px}
+.seg{display:flex;background:rgba(255,255,255,.08);border-radius:10px;padding:2px;font:600 13px/1 var(--ui)}
+.seg span{flex:1;text-align:center;padding:8px 10px;border-radius:8px;color:var(--chalk-2);white-space:nowrap}
+.seg .on{background:rgba(255,255,255,.2);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.inv{margin:12px 16px 0;border-radius:22px;background:var(--room);color:var(--on);padding:12px 14px 14px;display:grid;grid-template-columns:auto 1fr;gap:9px 12px;align-items:center}
+.inv .lb{grid-column:1/-1;font:700 13px/1 var(--ui)}
+.cells{grid-column:1/-1;display:flex;gap:5px}
+.cells i{width:40px;height:46px;background:var(--on);color:#fff;display:grid;place-items:center;font:700 22px/1 ui-monospace,Menlo,Consolas,monospace;font-style:normal}
+.qr{width:84px;height:84px;border:7px solid #fff;background:repeating-conic-gradient(#15121c 0 25%,#fff 0 50%) 0 0/14px 14px,#fff}
+.inv .r{display:flex;flex-direction:column;gap:7px;align-items:flex-start;font:500 12.5px/1.3 var(--ui)}
+.btn-d{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 16px;border-radius:20px;background:var(--on);color:#fff;font:700 14px/1 var(--ui)}
+.sws{display:flex;gap:7px}
+.sws i{flex:1;aspect-ratio:1;border-radius:9px;background:var(--pat),var(--room)}
+.sws i.on{box-shadow:0 0 0 2px var(--surface),0 0 0 4px #fff}
+.sws.rnd{gap:10px}.sws.rnd i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--on)}
+.sws.rnd i.on{box-shadow:0 0 0 2px var(--on),0 0 0 4px var(--room),0 0 0 6px var(--on)}
+.fld{height:58px;border-radius:16px;background:var(--ground);box-shadow:inset 0 0 0 2px var(--room);display:flex;align-items:center;padding:0 16px;font:400 24px/1 var(--display)}
+.btn-w{height:52px;border-radius:26px;background:var(--sheen),var(--room);color:var(--on);display:grid;place-items:center;font:700 16px/1 var(--ui);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.alert{position:absolute;left:34px;right:34px;top:50%;transform:translateY(-50%);border-radius:34px;padding:24px 20px 18px;z-index:46;background:rgba(40,36,52,.86);-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7);box-shadow:var(--glass-edge),0 30px 60px -20px #000}
+.alert b{display:block;font:600 18px/1.25 var(--ui)}
+.alert p{font:400 14.5px/1.4 var(--ui);color:var(--chalk-2);margin:8px 0 18px}
+.alert .bt{display:flex;gap:10px}
+.alert .bt span{flex:1;height:48px;border-radius:24px;display:grid;place-items:center;font:600 16px/1 var(--ui);background:rgba(255,255,255,.13)}
+.alert .bt .d{background:var(--danger);color:var(--on)}
+
+/* play */
+.go{display:flex;align-items:center;gap:13px;margin:0 12px;padding:12px 12px 12px 14px;border-radius:26px;color:var(--on);background:var(--sheen),linear-gradient(90deg,var(--room) 0 56%,transparent 92%),var(--pat),var(--room);box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 14px 28px -14px color-mix(in oklab,var(--room) 70%,transparent)}
+.go .chip{width:48px;height:48px;border-radius:15px;background:var(--on);color:var(--room);display:grid;place-items:center;flex:none}
+.go .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.go .tx b{font:400 22px/1.05 var(--display)}
+.go .tx span{font:600 14px/1.2 var(--ui);color:var(--on-2)}
+.go .pl{height:40px;padding:0 18px;border-radius:20px;background:var(--on);color:#fff;display:grid;place-items:center;font:700 15px/1 var(--ui)}
+.rw .gi{width:36px;height:36px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;flex:none}
+.nudge{margin-left:auto;height:32px;padding:0 14px;border-radius:16px;background:rgba(89,201,255,.2);color:#59c9ff;font:700 13px/32px var(--ui);flex:none}
+.sub{font:600 13px/1.2 var(--ui);color:var(--chalk-2);margin:4px 22px 10px}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 2px;padding:0 12px;margin-bottom:18px}
+.app{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.app i{width:58px;height:58px;border-radius:16px;background:var(--sheen),var(--g);color:var(--on);display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 18px -12px var(--g)}
+.app i svg{width:26px;height:26px}
+.app b{font:600 12px/1.15 var(--ui)}
+.app em{font:500 11px/1 var(--ui);color:var(--chalk-3);font-style:normal}
+
+/* you */
+.me{margin:0 12px 12px;padding:16px;border-radius:26px;color:var(--on);background:var(--sheen),linear-gradient(90deg,var(--room) 0 50%,transparent 90%),var(--pat),var(--room);box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 14px 28px -14px color-mix(in oklab,var(--room) 70%,transparent)}
+.me .top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.me .av{width:64px;height:64px;font-size:22px}
+.me .av u{position:absolute;right:-4px;bottom:-4px;width:26px;height:26px;border-radius:50%;background:var(--on);color:#fff;display:grid;place-items:center}
+.me .av u svg{width:14px;height:14px}
+.me .nm{flex:1;font:400 28px/1.1 var(--display);padding-bottom:5px;box-shadow:0 3px 0 var(--on)}
+.me .lk{display:inline-block;margin-top:12px;font:600 13px/1 var(--ui);text-decoration:underline;text-underline-offset:3px}
+.meter{height:10px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;flex:1}
+.meter i{display:block;height:100%;width:48%;background:var(--acc,#4cb3ff);border-radius:5px}
+.foot{font:400 13px/1.4 var(--ui);color:var(--chalk-3);text-align:center;margin:18px 0 0}
+
+/* press and hold */
+.lift{position:absolute;left:16px;top:236px;width:150px;height:194px;border-radius:26px 26px 26px 8px;z-index:46;box-shadow:0 30px 50px -18px #000;overflow:hidden}
+.react{position:absolute;left:16px;top:176px;height:50px;border-radius:25px;display:flex;align-items:center;gap:14px;padding:0 16px;z-index:46}
+.menu{position:absolute;left:16px;top:442px;width:252px;border-radius:22px;z-index:46;overflow:hidden;background:rgba(46,42,60,.8)}
+.menu span{position:relative;display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 16px;font:400 16px/1 var(--ui)}
+.menu span+span::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:var(--seam)}
+.menu svg{width:19px;height:19px}
+
+/* lists at the foot of the page */
+dl.kept{margin:0;display:grid;gap:10px;max-width:820px}
+dl.kept div{padding:14px 16px;border-radius:18px;background:var(--surface)}
+dl.kept dt{font:400 19px/1.2 var(--display);margin-bottom:4px}
+dl.kept dd{margin:0;color:var(--chalk-2);font-size:15px}
+.stays{display:flex;flex-wrap:wrap;gap:28px 32px;align-items:flex-start}
+.stays .col{flex:0 1 300px}
+.stays .txt{flex:1 1 320px;min-width:0}
+.stays ul{margin:0;padding-left:20px;color:var(--chalk-2);display:grid;gap:8px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+    <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-updown" viewBox="0 0 24 24"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-chats" viewBox="0 0 24 24"><path d="M4 6a2 2 0 012-2h8a2 2 0 012 2v5a2 2 0 01-2 2H9l-4 3v-3.3A2 2 0 014 11z"/><path d="M19 9a2 2 0 012 2v4a2 2 0 01-1.5 1.9V20L16 17h-3"/></symbol>
+    <symbol id="i-cards" viewBox="0 0 24 24"><rect x="5" y="8" width="11" height="13" rx="1.5"/><path d="M9 4.5h9a1.5 1.5 0 011.5 1.5v11"/></symbol>
+    <symbol id="i-you" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.3-3.8 4-5.6 7.5-5.6s6.2 1.8 7.5 5.6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.6v.1"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+    <symbol id="i-belloff" viewBox="0 0 24 24"><path d="M6.5 16v-5a5.5 5.5 0 019-4.2M17.5 11v5l1.5 2H9M10.5 21h3M4 4l16 16"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11h.1M11 11h.1M15 11h.1M8 14h8"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-flip" viewBox="0 0 24 24"><path d="M4.5 10a8 8 0 0114-3.5L20 8M19.5 14a8 8 0 01-14 3.5L4 16M20 4v4h-4M4 20v-4h4"/></symbol>
+    <symbol id="i-wand" viewBox="0 0 24 24"><path d="M5 19L15 9M14 4v2M19 10h2M18.5 5.5L17 7M20 14v.1"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M6 5h12M12 5v14M9 19h6"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24"><path stroke-width="3" d="M6 12h.1M12 12h.1M18 12h.1"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-mark" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></symbol>
+    <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.500-7 10-7 10z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></symbol>
+    <symbol id="i-reply" viewBox="0 0 24 24"><path d="M10 8l-5 5 5 5M5 13h9a5 5 0 015 5v1"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.700 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1"/></symbol>
+    <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.500 14.500a4 4 0 007 0M9 9.500v.1M15 9.500v.1"/></symbol>
+    <symbol id="i-wow" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="15" r="1.800"/><path d="M9 9.500v.1M15 9.500v.1"/></symbol>
+    <symbol id="i-sad" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.500 16a4 4 0 017 0M9 9.500v.1M15 9.500v.1"/></symbol>
+    <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></symbol>
+    <symbol id="i-clap" viewBox="0 0 24 24"><path d="M8 13l-2-2a1.500 1.500 0 012-2l5 5M9 9L8 8a1.500 1.500 0 012-2l6 6a5 5 0 01-7 7l-3-3a1.500 1.500 0 012-2M17 4v2M20 6l-1.500 1.500"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="10" rx="1.500"/><path d="M15 11l5-3v8l-5-3"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.500" r="7"/><path d="M12 13.500V10M10 3.500h4"/></symbol>
+    <symbol id="i-q" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.700 9.700a2.400 2.400 0 114 1.800c-1 .7-1.700 1.200-1.700 2.300M12 16.800v.1"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M9 4v16M15 4v16M4 9h16M4 15h16"/></symbol>
+    <symbol id="i-abc" viewBox="0 0 24 24"><path d="M4 18L8.500 6 13 18M5.500 14h6M16 18v-5a2.500 2.500 0 015 0v5"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <h1>Holler, made to feel like an iPhone app</h1>
+  <p class="lede">Same Holler: every screen, every button, every word. What changes is the frame around it, so it stops reading as a web page saved to your Home Screen. Today is on the left, the new version on the right. Give me notes by number.</p>
+  <p>Nothing here is built. Faces and photos in the new screens are stand-ins. On a Windows screen the small text shows in a Windows font; on your iPhone it shows in Apple's own.</p>
+
+  <div class="block">
+    <h2>Why it still reads as a website</h2>
+    <ol class="tells">
+      <li><b>The top never shrinks.</b> The title and the summary line stay full size, and once you scroll they turn into a tall frosted band over your chats. That band is the blur you're seeing. In an iPhone app the big title shrinks into a slim bar.</li>
+      <li><b>Every sheet blurs the whole app behind it.</b> iPhone dims the page behind a sheet; it doesn't smear it.</li>
+      <li><b>Screens fade in.</b> iPhone screens slide in from the right, and you drag from the left edge to go back.</li>
+      <li><b>Inside a chat there's a dead dark strip</b> above the color band, where the clock sits.</li>
+      <li><b>All the small text is a web font.</b> iPhone apps set small text in Apple's system font.</li>
+      <li><b>You is a stack of web-form cards</b> with pill buttons. iPhone settings are grouped rows.</li>
+      <li><b>Nothing answers to press and hold,</b> pulling down, or a tap on the top edge.</li>
+    </ol>
+  </div>
+
+  <!-- 1 -->
+  <section class="shot" id="n1">
+    <div class="shot-head"><span class="num">1</span><div><h2>Chats</h2><p>The cards stay exactly Holler. The plus becomes a round glass button in a real top bar, and the tab bar's white slab becomes a soft highlight, the way iPhone marks the tab you're on.</p></div></div>
+    <div class="pair">
+      <figure class="col"><figcaption>Today</figcaption><img class="today" src="ios/today-chats.jpg" alt="Today's Chats screen"></figure>
+      <figure class="col"><figcaption class="new">New</figcaption>
+        <div class="ph" id="s1" data-tab="chats">
+          <div class="scr"><div class="roll">
+            <div class="lt"><h3>holler</h3><p>5 new hollers · 4 games waiting</p></div>
+            <h4 class="sec">People</h4>
+            <div class="cc" data-room="ember"><span class="av">BQ</span><div class="cb"><b>Blake</b><span class="hot">3 new · Blake · 2m</span><span class="tag">A game is waiting on you</span></div><div class="th nw vid"><em><svg class="ic f"><use href="#i-play"/></svg>3</em></div></div>
+            <div class="cc" data-room="sky"><span class="av" style="--c:#ffb02e">KR</span><div class="cb"><b>Kris</b><span class="tag w"><i></i>Kris is recording</span></div><div class="th vid" style="--sh:#7a4a52;--b1:#5f7a8c"></div></div>
+            <div class="cc" data-room="violet"><span class="av" style="--c:#4fd1a5">NA</span><div class="cb"><b>Nan</b><span>Nan · 2m <svg class="ic sm"><use href="#i-belloff"/></svg></span></div><div class="th txt">Call you after class</div></div>
+            <h4 class="sec">Groups</h4>
+            <div class="cc" data-room="lime"><div class="cb"><b>Grandma, Grandpa…</b><span class="hot">2 new · 2h</span><span class="tag">A game is waiting on you</span><span class="stack"><i class="av s">BQ</i><i class="av s" style="--c:#4fd1a5">DQ</i></span></div><div class="th nw vid" style="--sh:#4a6b4f;--b1:#8a7a5a"><em><svg class="ic f"><use href="#i-play"/></svg>2</em></div></div>
+            <div class="cc" data-room="sun"><div class="cb"><b>Sunday crew</b><span>2 games waiting on you</span><span class="stack"><i class="av s">BQ</i><i class="av s" style="--c:#4fd1a5">DQ</i></span></div><div class="th none"><svg class="ic"><use href="#i-cam"/></svg></div></div>
+            <div class="cc" data-room="rose"><div class="cb"><b>Roomies</b><span>You · 3d · Seen by everyone</span><span class="stack"><i class="av s" style="--c:#a58bff">TU</i><i class="av s" style="--c:#ffb02e">JN</i><i class="av s">BQ</i></span></div><div class="th vid" style="--sh:#6a4a7a;--b1:#8a5a6a"></div></div>
+          </div></div>
+          <div class="topfade"></div><div class="botfade"></div>
+          <div class="bar"><span></span><b class="st">holler</b><span class="circ glass"><svg class="ic"><use href="#i-plus"/></svg></span></div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="shot" id="n2">
+    <div class="shot-head"><span class="num">2</span><div><h2>Chats, scrolled: the blur is gone</h2><p>The right side plays on a loop. As the list moves up, the big title tucks into a small one in the bar and the cards fade out softly under the clock. No frosted band, and you get back about a card's worth of room.</p></div></div>
+    <div class="pair">
+      <figure class="col"><figcaption>Today</figcaption><img class="today" src="ios/today-chats-scrolled.jpg" alt="Today's Chats screen scrolled, with the frosted band"></figure>
+      <figure class="col"><figcaption class="new">New (moving)</figcaption>
+        <div class="ph anim" data-tab="chats">
+          <div class="scr"><div class="roll" data-clone="#s1 .roll"></div></div>
+          <div class="topfade"></div><div class="botfade"></div>
+          <div class="bar"><span></span><b class="st">holler</b><span class="circ glass"><svg class="ic"><use href="#i-plus"/></svg></span></div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="shot" id="n3">
+    <div class="shot-head"><span class="num">3</span><div><h2>A chat</h2><p>The dark strip and the hard band are gone. The chat's color glows down from the very top, with the back button, name and people floating on it. The deck floats too, with corners that match the phone. <span class="pick">Your call A</span> If you'd rather keep the solid color band, I keep it and only run its color up behind the clock.</p></div></div>
+    <div class="pair">
+      <figure class="col"><figcaption>Today</figcaption><img class="today" src="ios/today-chat.jpg" alt="Today's chat screen"></figure>
+      <figure class="col"><figcaption class="new">New</figcaption>
+        <div class="ph" id="s3" data-room="ember" data-hi="dark">
+          <div class="wash"></div>
+          <div class="chbar"><span class="circ glass"><svg class="ic"><use href="#i-back"/></svg></span><div class="ttl"><b>QA Crew</b><span>Last holler 2m ago</span></div><span class="cap glass"><i class="av s">BQ<i class="dot"></i></i><svg class="ic"><use href="#i-info"/></svg></span></div>
+          <div class="thr">
+            <div class="mine"><div class="tile vid" style="--sh:#7a4a52"><span class="ck"><svg class="ic"><use href="#i-check"/></svg></span><span class="du">0:42</span><i class="av" style="--c:#ffb02e">AQ</i></div><div class="tile vid" style="--sh:#7a4a52;--b1:#5f7a8c"><span class="ck"><svg class="ic"><use href="#i-check"/></svg></span><span class="du">1:05</span><i class="av" style="--c:#ffb02e">AQ</i></div></div>
+            <div class="watch"><svg class="ic f sm"><use href="#i-play"/></svg>Watch 3 new</div>
+            <div class="note">On my way</div>
+            <div class="note">Call you after class</div>
+            <div class="note">That was so good</div>
+            <div class="tile theirs vid"><span class="du">0:31</span><i class="av">BQ</i></div>
+          </div>
+          <div class="deck">
+            <div class="k"><span class="puck"><svg class="ic"><use href="#i-note"/></svg></span>Note</div>
+            <div class="k"><span class="live"><i class="av" style="--c:#ffb02e">AQ</i><u></u></span>Holler</div>
+            <div class="k"><span class="puck"><svg class="ic"><use href="#i-cards"/></svg></span>Play</div>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="shot" id="n4">
+    <div class="shot-head"><span class="num">4</span><div><h2>The camera</h2><p>The picture runs to the top edge like the iPhone camera, and everything on it floats: close, the chat's name, the tools. Same six tools, same record button, same hint. <span class="pick">Your call B</span> The picture gets taller. What gets recorded doesn't change, so a sliver at each side of a holler sits just off the edge of what you see while recording. If that bothers you I keep today's shorter picture.</p></div></div>
+    <div class="pair">
+      <figure class="col"><figcaption>Today</figcaption><img class="today" src="ios/today-camera.jpg" alt="Today's camera screen"></figure>
+      <figure class="col"><figcaption class="new">New</figcaption>
+        <div class="ph" data-room="ember" data-hi="dark">
+          <div class="vf"></div>
+          <div class="chbar"><span class="circ glass"><svg class="ic"><use href="#i-down"/></svg></span><div class="ttl pill glass"><b style="font-size:17px">QA Crew</b></div><span class="cap glass"><i class="av s">BQ<i class="dot"></i></i><svg class="ic"><use href="#i-info"/></svg></span></div>
+          <div class="rail glass">
+            <span><svg class="ic"><use href="#i-flip"/></svg>Flip</span>
+            <span class="on"><svg class="ic"><use href="#i-wand"/></svg>Looks</span>
+            <span><svg class="ic"><use href="#i-mic"/></svg>Voice</span>
+            <span><svg class="ic"><use href="#i-pen"/></svg>Draw</span>
+            <span><svg class="ic"><use href="#i-text"/></svg>Text</span>
+            <span><svg class="ic"><use href="#i-dots"/></svg>More</span>
+          </div>
+          <div class="deck cam">
+            <div class="rowk"><div class="k"><span class="puck"><svg class="ic"><use href="#i-down"/></svg></span>Chat</div><span class="recb"><i></i></span><div class="k"></div></div>
+            <p>Tap to record. Hold to record and let go to send.</p>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="shot" id="n5">
+    <div class="shot-head"><span class="num">5</span><div><h2>Chat info</h2><p>Still a sheet with the chat's color on top. The page behind it dims and stays sharp. Below the invite, everything becomes iPhone rows: people, name, color, mute, leave. It all fits without scrolling now.</p></div></div>
+    <div class="pair">
+      <figure class="col"><figcaption>Today</figcaption><img class="today" src="ios/today-info.jpg" alt="Today's chat info sheet"></figure>
+      <figure class="col"><figcaption class="new">New</figcaption>
+        <div class="ph" data-room="ember" data-behind="#s3">
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="sh-head"><h3>QA Crew</h3><span class="circ"><svg class="ic"><use href="#i-x"/></svg></span></div>
+            <div class="inv">
+              <span class="lb">Invite code</span>
+              <div class="cells"><i>N</i><i>R</i><i>3</i><i>H</i><i>K</i><i>2</i></div>
+              <span class="qr"></span>
+              <div class="r"><span class="btn-d"><svg class="ic sm"><use href="#i-share"/></svg>Send invite</span>Anyone with the link or code can join. Up to 12 people.</div>
+            </div>
+            <div class="gh">People (2)</div>
+            <div class="grp">
+              <div class="rw av-row"><i class="av m" style="--c:#ffb02e">AQ</i>Avery QA (you)<span class="v"><svg class="ic chev"><use href="#i-fwd"/></svg></span></div>
+              <div class="rw av-row"><i class="av m">BQ<i class="dot"></i></i>Blake QA<span class="v">active 2m <svg class="ic chev"><use href="#i-fwd"/></svg></span></div>
+            </div>
+            <div class="grp" style="margin-top:14px">
+              <div class="rw">Chat name<span class="v">QA Crew</span></div>
+              <div class="rw col"><span>Color</span><div class="sws"><i data-room="ember" class="on"></i><i data-room="rose"></i><i data-room="sea"></i><i data-room="sky"></i><i data-room="violet"></i><i data-room="lime"></i><i data-room="sun"></i></div></div>
+              <div class="rw"><span class="two">Mute this chat<small>No pings or sounds from here.</small></span><span class="sw" style="--acc:#ff6a3d"></span></div>
+            </div>
+            <p class="gf">This chat keeps its newest 12 minutes of video and voice. Older ones leave after a 3 day warning. Notes stay.</p>
+            <div class="grp" style="margin-top:12px"><div class="rw red">Leave chat</div></div>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="shot" id="n6">
+    <div class="shot-head"><span class="num">6</span><div><h2>Play</h2><p>Same four parts in the same order: your go, waiting on them, start a game, just finished. The games lose their boxes and sit like apps on a Home Screen, four across, which leaves room above them for your go and who you're waiting on. <span class="pick">Your call C</span> Game names move from Holler's font to the small system font here. Say so if you want them kept bold.</p></div></div>
+    <div class="pair">
+      <figure class="col"><figcaption>Today</figcaption><img class="today" src="ios/today-play.jpg" alt="Today's Play screen"></figure>
+      <figure class="col"><figcaption class="new">New</figcaption>
+        <div class="ph" data-tab="play">
+          <div class="scr"><div class="roll">
+            <div class="lt"><h3>Play</h3><p>1 game waiting on you</p></div>
+            <h4 class="sec">Your go</h4>
+            <div class="go" data-room="ember"><span class="chip"><svg class="ic"><use href="#i-cards"/></svg></span><span class="tx"><b>Last Card</b><span>QA Crew · Your turn</span></span><span class="pl">Play</span></div>
+            <h4 class="sec">Waiting on them</h4>
+            <div class="grp" style="margin:0 12px"><div class="rw"><span class="gi"><svg class="ic"><use href="#i-dots"/></svg></span><span class="two">Pass It On<small>Sunday crew · Blake is up</small></span><span class="nudge">Nudge</span></div></div>
+            <h4 class="sec">Start a game</h4>
+            <div class="sub">On camera</div>
+            <div class="apps" style="--g:#ff6a3d">
+              <div class="app"><i><svg class="ic"><use href="#i-dots"/></svg></i><b>Pass It On</b><em>3 to 5</em></div>
+              <div class="app"><i><svg class="ic"><use href="#i-video"/></svg></i><b>Poker Face</b><em>3 to 5</em></div>
+              <div class="app"><i><svg class="ic"><use href="#i-eye"/></svg></i><b>Charades Relay</b><em>2 to 5</em></div>
+              <div class="app"><i><svg class="ic"><use href="#i-timer"/></svg></i><b>On The Spot</b><em>2 to 5</em></div>
+              <div class="app"><i><svg class="ic"><use href="#i-smile"/></svg></i><b>Don't Laugh</b><em>2 to 5</em></div>
+              <div class="app"><i><svg class="ic"><use href="#i-cam"/></svg></i><b>Zoom In</b><em>2 to 6</em></div>
+            </div>
+            <div class="sub">Quick</div>
+            <div class="apps" style="--g:#c6f432">
+              <div class="app"><i><svg class="ic"><use href="#i-abc"/></svg></i><b>Seven Letters</b><em>2 to 5</em></div>
+              <div class="app"><i><svg class="ic"><use href="#i-q"/></svg></i><b>Trivia</b><em>2 to 5</em></div>
+              <div class="app"><i><svg class="ic"><use href="#i-wow"/></svg></i><b>Who Said It</b><em>3 to 6</em></div>
+            </div>
+            <div class="sub">Board and cards</div>
+            <div class="apps" style="--g:#4cb3ff">
+              <div class="app"><i><svg class="ic"><use href="#i-cards"/></svg></i><b>Last Card</b><em>2 to 6</em></div>
+              <div class="app"><i><svg class="ic"><use href="#i-grid"/></svg></i><b>Checkers</b><em>2</em></div>
+              <div class="app"><i><svg class="ic"><use href="#i-hash"/></svg></i><b>Tic-Tac-Toe</b><em>2</em></div>
+            </div>
+          </div></div>
+          <div class="topfade"></div><div class="botfade"></div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="shot" id="n7">
+    <div class="shot-head"><span class="num">7</span><div><h2>You</h2><p>The whole page, top to bottom, so you can check nothing fell out. Same sections, same switches, the same sentences word for word; they're rows now, with each explanation under its own row or group. Today's screenshot shows only the top of the old page.</p></div></div>
+    <div class="pair">
+      <figure class="col"><figcaption>Today (top of the page)</figcaption><img class="today" src="ios/today-you.jpg" alt="Today's You screen"></figure>
+      <figure class="col"><figcaption class="new">New (the whole page)</figcaption>
+        <div class="ph tall" data-tab="you" style="--acc:#4cb3ff">
+          <div style="padding:96px 0 110px">
+            <div class="lt" style="padding-bottom:14px"><h3>You</h3></div>
+            <div class="me" data-room="sky" style="--pat:repeating-linear-gradient(135deg,var(--deep) 0 12px,transparent 12px 24px)">
+              <div class="top"><i class="av">AQ<u><svg class="ic"><use href="#i-cam"/></svg></u></i><span class="nm">Avery QA</span></div>
+              <div class="sws rnd"><i style="--c:#ff6a3d"></i><i style="--c:#ff7aa2"></i><i style="--c:#ffb02e"></i><i style="--c:#4fd1a5"></i><i class="on" style="--c:#4cb3ff"></i><i style="--c:#a58bff"></i><i style="--c:#ff5c6c"></i></div>
+              <span class="lk">Remove photo</span>
+            </div>
+            <div class="grp"><div class="rw">Saved hollers<span class="v"><svg class="ic chev"><use href="#i-fwd"/></svg></span></div></div>
+
+            <div class="gh">Profile</div>
+            <div class="grp">
+              <div class="rw col"><span>About you</span><span class="ph-txt">A line or two about you</span></div>
+              <div class="rw col"><span>Into lately</span><span class="ph-txt">A show, a hobby, a place</span></div>
+              <div class="rw col"><span>On repeat</span><span class="ph-txt">The song you can't stop playing</span></div>
+              <div class="rw act">See your profile</div>
+            </div>
+            <p class="gf">Everyone in your chats sees these when they tap your name. Your default look and voice below show on your profile too.</p>
+
+            <div class="gh">Recording</div>
+            <div class="grp">
+              <div class="rw col"><span>On this phone</span><div class="seg"><span class="on">Camera</span><span>Voice only</span><span>Notes</span></div></div>
+            </div>
+            <p class="gf">Camera and mic, the full Holler.</p>
+            <div class="grp" style="margin-top:12px">
+              <div class="rw"><span class="two">Live captions<small>Not available in this browser. Works in Chrome on Android and computers.</small></span><span class="sw" style="opacity:.45"></span></div>
+              <div class="rw"><span class="two">Look before sending<small>See your holler and choose Send or Retake. Off means it sends the moment you stop, with a few seconds to undo.</small></span><span class="sw"></span></div>
+              <div class="rw"><span class="two">Simple camera<small>Turns off looks, drawing and text on video, on this device only. Use it if recordings come out black or choppy.</small></span><span class="sw"></span></div>
+              <div class="rw">Default look<span class="v">Natural <svg class="ic chev"><use href="#i-updown"/></svg></span></div>
+              <div class="rw">Default voice<span class="v">None <svg class="ic chev"><use href="#i-updown"/></svg></span></div>
+            </div>
+
+            <div class="gh">Watching</div>
+            <div class="grp">
+              <div class="rw">Playback speed<div class="seg" style="margin-left:auto"><span class="on">1x</span><span>1.5x</span><span>2x</span></div></div>
+              <div class="rw"><span class="two">Sounds<small>A little ding when someone hollers.</small></span><span class="sw on"></span></div>
+            </div>
+
+            <div class="gh">Notifications</div>
+            <div class="grp"><div class="rw act">Turn on notifications</div></div>
+            <p class="gf">Get a ping when someone hollers, even with the app closed.</p>
+
+            <div class="gh">Devices</div>
+            <div class="grp"><div class="rw act">Use on another device</div></div>
+            <p class="gf">Use Holler on your other phone, tablet or computer as the same you.</p>
+
+            <div class="gh">Storage</div>
+            <div class="grp">
+              <div class="rw"><span class="meter"><i></i></span></div>
+              <div class="rw act">Clear this device's copies</div>
+            </div>
+            <p class="gf">Everyone's hollers use 495 MB of 1 GB (131 files). Each chat keeps its newest 12 minutes of video and voice; older ones leave after a 3 day warning.</p>
+            <p class="gf">This device keeps 1 MB of watched hollers so replays load instantly and use no data.</p>
+
+            <div class="grp" style="margin-top:26px"><div class="rw red">Sign out on this device</div></div>
+            <p class="foot">Holler · made at home · no ads, no paywall</p>
+          </div>
+          <div class="topfade" style="height:60px;opacity:1"></div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="shot" id="n8">
+    <div class="shot-head"><span class="num">8</span><div><h2>Sheets and questions</h2><p>A short sheet floats above the bottom edge with rounded corners, and the app behind it dims instead of blurring. Yes-or-no questions (sign out, delete, leave) become the centered iPhone question instead of another sheet. Same words in both.</p></div></div>
+    <div class="pair">
+      <figure class="col"><figcaption>Today</figcaption><img class="today" src="ios/today-newchat.jpg" alt="Today's New chat sheet with the app blurred behind it"></figure>
+      <figure class="col"><figcaption class="new">New: a sheet</figcaption>
+        <div class="ph" data-behind="#s1" data-room="rose" data-hi="none">
+          <div class="dim"></div>
+          <div class="sheet float">
+            <div class="sh-head"><h3>New chat</h3><span class="circ"><svg class="ic"><use href="#i-x"/></svg></span></div>
+            <div class="gh" style="margin-left:22px">Name it (optional)</div>
+            <div class="fld" style="margin:0 16px">Roomies</div>
+            <div class="gh" style="margin-left:22px">Color</div>
+            <div class="sws" style="margin:0 16px"><i data-room="ember"></i><i data-room="rose" class="on"></i><i data-room="sea"></i><i data-room="sky"></i><i data-room="violet"></i><i data-room="lime"></i><i data-room="sun"></i></div>
+            <p class="gf" style="margin:12px 22px 14px;font-size:14px;color:var(--chalk-2)">Next you'll get a link to send to the people you want in it.</p>
+            <div class="btn-w" style="margin:0 16px">Make it</div>
+            <p style="text-align:center;margin-top:14px;font:500 14px/1 var(--ui);color:var(--chalk-2);text-decoration:underline;text-underline-offset:3px">Have a code? Join a chat</p>
+          </div>
+        </div>
+      </figure>
+      <figure class="col"><figcaption class="new">New: a question</figcaption>
+        <div class="ph" data-behind="#s1">
+          <div class="dim"></div>
+          <div class="alert"><b>Sign out on this device?</b><p>Make sure you have Holler on another device, or you will start fresh.</p><div class="bt"><span>Cancel</span><span class="d">Sign out</span></div></div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="shot" id="n9">
+    <div class="shot-head"><span class="num">9</span><div><h2>Press and hold (new)</h2><p>The one addition. Hold a holler and it lifts, with reactions above and a menu below. These are shortcuts to things the player already does; nothing moves out of the player. Your own hollers also get Seen by and Delete. Holding a chat on the Chats screen gives Mute, Send invite, Chat info and Leave chat. The blur here is the one place iPhone itself blurs. <span class="pick">Your call D</span> Skip this screen and everything else still stands.</p></div></div>
+    <div class="pair">
+      <figure class="col"><figcaption class="new">New</figcaption>
+        <div class="ph" data-behind="#s3" data-blur="1" data-room="ember">
+          <div class="react glass"><svg class="ic"><use href="#i-heart"/></svg><svg class="ic"><use href="#i-smile"/></svg><svg class="ic"><use href="#i-wow"/></svg><svg class="ic"><use href="#i-fire"/></svg><svg class="ic"><use href="#i-clap"/></svg><svg class="ic"><use href="#i-sad"/></svg></div>
+          <div class="lift tile vid" style="width:150px;height:194px"><span class="du" style="left:auto;right:8px;bottom:8px">0:31</span><i class="av" style="right:auto;left:8px;bottom:8px">BQ</i></div>
+          <div class="menu glass">
+            <span>Reply<svg class="ic"><use href="#i-reply"/></svg></span>
+            <span>Film my reaction<svg class="ic"><use href="#i-video"/></svg></span>
+            <span>Save<svg class="ic"><use href="#i-mark"/></svg></span>
+            <span>Save to camera roll<svg class="ic"><use href="#i-dl"/></svg></span>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="shot" id="n10">
+    <div class="shot-head"><span class="num">10</span><div><h2>What stays the way it is</h2><p>Some of Holler is already app-like, or is a game with its own screen. These keep their layout and just pick up the new behavior.</p></div></div>
+    <div class="stays">
+      <figure class="col"><figcaption>Watching, today and after</figcaption><img class="today" src="ios/today-player.jpg" alt="The player, which keeps its layout"></figure>
+      <div class="txt">
+        <ul>
+          <li><b>Watching a holler.</b> Already full screen, already closes with a swipe down. Keeps every control where it is: the bars, Film my reaction, speed, Save, download, Seen by, the six reactions, Reply.</li>
+          <li><b>All twelve games, cards, reveals and reactions.</b> Their screens don't change. They get the new sheets, questions, back swipe and small text on their own.</li>
+          <li><b>Signing up, joining with a code, linking a device.</b> Same screens, same words.</li>
+          <li><b>Saved, the Leaving soon list, a person's profile, the update card, toasts, the no-connection line.</b> Same content; the ones that are sheets become the new sheet, and Saved gets the shrinking title.</li>
+          <li><b>Everything under the hood.</b> Recording, looks, voices, sending, the sound guard, pings, the 12 minute limit. None of it is touched.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="block">
+    <h2>How it will act</h2>
+    <ul class="acts">
+      <li><b>Screens slide.</b> Open a chat and it pushes in from the right. Drag from the left edge and the screen follows your finger back to Chats.</li>
+      <li><b>Titles shrink as you scroll</b> on Chats, Play, You and Saved (screen 2).</li>
+      <li><b>Sheets</b> start at the height they need, pull down to close as they do now, and dim the page behind them.</li>
+      <li><b>Pull down to refresh</b> on Chats and Play.</li>
+      <li><b>Tap the top of the screen</b> to jump back to the top of a list.</li>
+      <li><b>Press and hold</b> for the menus on screen 9.</li>
+      <li><b>A small tap you can feel</b> when a recording starts, stops and sends, and on switches. iPhone only lets a web app do this through a side door, so I try it on your phone and leave it out if it doesn't fire.</li>
+      <li><b>Opening the app</b> shows Holler's dark screen right away, with no blank flash first.</li>
+      <li><b>No accidental text selection</b> or magnifier when you press on buttons and cards. Notes and typing still select normally.</li>
+      <li><b>Reduce Motion</b> in iPhone settings is respected: slides become quick fades.</li>
+    </ul>
+  </div>
+
+  <div class="block">
+    <h2>Nothing lost: where each thing goes</h2>
+    <dl class="kept">
+      <div><dt>Chats</dt><dd>Wordmark, the summary line, the plus (new chat and join with a code), People and Groups, every card with its line, game tag, recording tag, mute mark, seen line, faces, picture and unread count, tap the picture to watch, the Home Screen and notifications hints, the empty state. All kept. The summary line scrolls away with the big title; the same counts stay on the tab bar.</dd></div>
+      <div><dt>A chat</dt><dd>Back, the name, the line under it, who's here with their dots, chat info, day markers, the Watch new button, notes, hollers with length, face, seen check and not-watched mark, Retry and Delete on a failed send, the games row, the Leaving soon bar, the watching and recording banners, Note, Holler, Play. All kept, same places.</dd></div>
+      <div><dt>The camera</dt><dd>Flip, Looks, Voice, Draw, Text, More (Light, Timer, Voice only, Upload, Card), pause, the countdown, Discard, Chat, tap or hold to record, the hint, camera, voice-only and notes-only modes. All kept.</dd></div>
+      <div><dt>Chat info</dt><dd>Invite code, tap to copy, QR, Send invite, the join line, people with active times and profiles, chat name, color, mute, the storage line, Leave chat. All kept.</dd></div>
+      <div><dt>Play</dt><dd>The summary, Your go, Waiting on them with Nudge, the twelve games in their three groups with player counts, Just finished, the pick-who sheet, the loading and error states. All kept.</dd></div>
+      <div><dt>You</dt><dd>Photo, name, color, Remove photo, Saved hollers, the three profile lines and See your profile, On this phone, Live captions, Look before sending, Simple camera, Default look, Default voice, Playback speed, Sounds, Notifications in all its states, Use on another device with its code and QR, the storage bar and both storage lines, Clear this device's copies, Sign out, the made-at-home line. All kept, word for word.</dd></div>
+    </dl>
+  </div>
+
+  <div class="block">
+    <h2>What a web app still can't do</h2>
+    <p>These three are iPhone's rules for Home Screen web apps, and no design gets around them:</p>
+    <ul class="acts">
+      <li><b>The camera question on every launch.</b> iPhone won't let a Home Screen web app remember camera permission.</li>
+      <li><b>Sends pause when you leave the app.</b> That's why long videos say "Keep Holler open till it sends."</li>
+      <li><b>Getting it is still Share, then Add to Home Screen,</b> with the code step to stay one person.</li>
+    </ul>
+    <p style="margin-top:14px">The way past all three is wrapping this same Holler in a real app shell and handing it out through Apple's TestFlight. That needs Apple's developer membership at $99 a year, so it is a money call and not part of this pass. Everything on this page is free and reaches everyone's phone the next time they open Holler.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var SIG = '<svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.500" width="3" height="6.500" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>';
+  var WIFI = '<svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.500 2.200c2.500 0 4.700 1 6.300 2.600l1.200-1.300C14.100 1.400 11.400.200 8.500.200S2.900 1.400 1 3.500l1.200 1.300c1.600-1.600 3.800-2.600 6.300-2.600zm0 3.700c1.400 0 2.700.6 3.700 1.500l1.200-1.300c-1.300-1.300-3-2.100-4.900-2.100s-3.600.8-4.900 2.100l1.200 1.300c1-.9 2.300-1.500 3.700-1.500zm0 3.600c-.8 0-1.500.3-2 .9l2 2.200 2-2.200c-.5-.6-1.200-.9-2-.9z"/></svg>';
+  var BAT = '<svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.500" fill="none" stroke="#fff" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2"/><path d="M25 4.500v4c.8-.3 1.500-1 1.500-2s-.7-1.700-1.500-2z" opacity=".5"/></svg>';
+  var SB = '<div class="sb"><b>9:41</b><i class="isl"></i><span class="sbi">' + SIG + WIFI + BAT + '</span></div>';
+  var ic = function (n) { return '<svg class="ic"><use href="#i-' + n + '"/></svg>'; };
+  var tab = function (on) {
+    var t = [['chats', 'Chats', 5], ['play', 'Play', 4], ['you', 'You', 0]];
+    return '<nav class="tb glass">' + t.map(function (x) {
+      return '<span class="' + (x[0] === on ? 'on' : '') + '">' + ic(x[0] === 'play' ? 'cards' : x[0]) + x[1] + (x[2] ? '<em>' + x[2] + '</em>' : '') + '</span>';
+    }).join('') + '</nav>';
+  };
+  document.querySelectorAll('[data-clone]').forEach(function (el) {
+    var s = document.querySelector(el.dataset.clone); if (s) el.innerHTML = s.innerHTML;
+  });
+  document.querySelectorAll('[data-behind]').forEach(function (el) {
+    var s = document.querySelector(el.dataset.behind); if (!s) return;
+    var b = document.createElement('div');
+    b.className = 'behind' + (el.dataset.blur ? ' blur' : '');
+    if (s.dataset.room) b.dataset.room = s.dataset.room;
+    b.innerHTML = s.innerHTML + (s.dataset.tab ? tab(s.dataset.tab) : '');
+    el.prepend(b);
+  });
+  document.querySelectorAll('.ph').forEach(function (p) {
+    if (p.dataset.tab) p.insertAdjacentHTML('beforeend', tab(p.dataset.tab));
+    p.insertAdjacentHTML('beforeend', SB + (p.dataset.hi === 'none' ? '' : '<i class="hi"></i>'));
+  });
+})();
+</script>
+</body>
+</html>
