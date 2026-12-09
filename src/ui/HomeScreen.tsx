@@ -3,6 +3,7 @@ import { useApp } from '../App';
 import { api, publicUrl } from '../lib/api';
 import { onPresence, presenceOf } from '../lib/live';
 import { Avatar, AvatarStack, Sheet, ago, chatTitle, THEMES, toast, tone } from './bits';
+import { TopBar } from './TopBar';
 import { Icon } from './icons';
 import { isIOS } from '../lib/speech';
 import { enablePush, pushState } from '../lib/push';
@@ -62,7 +63,6 @@ export function HomeScreen() {
   const [busy, setBusy] = useState(false);
   const [theme, setTheme] = useState('ember');
   const [, tick] = useState(0);
-  const [scrolled, setScrolled] = useState(false);
   const [rise] = useState(() => !rose);
   useEffect(() => { if (home?.chats.length) rose = true; }, [home]);
   useEffect(() => onPresence(() => tick(t => t + 1)), []);
@@ -142,13 +142,11 @@ export function HomeScreen() {
   const sections = [{ id: 'people', label: 'People', list: people, person: true }, { id: 'groups', label: 'Groups', list: groups, person: false }].filter(x => x.list.length);
 
   return (
-    <div className="home" onScroll={e => { const s = (e.currentTarget as HTMLElement).scrollTop > 4; if (s !== scrolled) setScrolled(s); }}>
-      <header className={`home-top ${scrolled ? 'scrolled' : ''}`}>
-        <div className="ht-txt">
-          <h1 className="wordmark sm">holler</h1>
-          {home.chats.length > 0 && <p className="home-sum">{summary}</p>}
-        </div>
-        <button className="new-chat-btn" onClick={openNew} aria-label="New chat"><Icon name="plus" size={24} /></button>
+    <div className="home">
+      <TopBar title="holler" right={<button className="new-chat-btn" onClick={openNew} aria-label="New chat"><Icon name="plus" size={24} /></button>} />
+      <header className="large-title">
+        <h1 className="wordmark sm">holler</h1>
+        {home.chats.length > 0 && <p className="home-sum">{summary}</p>}
       </header>
 
       <InstallHint />

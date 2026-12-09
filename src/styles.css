@@ -257,8 +257,8 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; letter-sp
 @keyframes sendblink { 50% { opacity: .3; } }
 
 /* ---- sheets: a block that slides up, with a band of the place's color on top ---- */
-.sheet-wrap { position: fixed; inset: 0; background: rgba(8, 7, 12, .56); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); z-index: var(--z-sheet); display: flex; align-items: flex-end; justify-content: center; animation: fade var(--t-fast); }
-.sheet { width: 100%; max-width: 520px; max-height: 88%; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border-radius: 28px 28px 0 0; box-shadow: 0 -12px 40px -12px rgba(8, 7, 12, .7); padding: 0 20px calc(24px + var(--safe-b)); animation: up var(--t-slow) var(--ease-drawer); }
+.sheet-wrap { position: fixed; inset: 0; background: rgba(8, 7, 12, .5); z-index: var(--z-sheet); display: flex; align-items: flex-end; justify-content: center; animation: fade var(--t-fast); }
+.sheet { width: 100%; max-width: 520px; max-height: 88%; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border-radius: 34px 34px 0 0; box-shadow: 0 -12px 40px -12px rgba(8, 7, 12, .7); padding: 0 20px calc(24px + var(--safe-b)); animation: up var(--t-slow) var(--ease-drawer); }
 .grab { display: none; }
 .sheet-head { position: sticky; top: 0; z-index: 2; touch-action: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -20px 4px; padding: 16px 8px 16px 20px; min-height: 76px; color: var(--on-color);
   background: var(--sheen), linear-gradient(90deg, var(--room) 0 46%, color-mix(in oklab, var(--room) 60%, transparent) 62%, transparent 82%), var(--pat), var(--room); }
@@ -267,12 +267,25 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; letter-sp
 .sheet-wrap.closing { pointer-events: none; animation: fade-out 200ms var(--ease-out) forwards; }
 .sheet-wrap.closing .sheet { animation: down 200ms cubic-bezier(.4, 0, 1, 1) forwards; }
 @keyframes down { to { transform: translateY(100%); } }
+/* (12-08) a short sheet floats: 8px off the sides and the bottom, big corners all round. The page behind dims; it never blurs. */
+.sheet.float { width: calc(100% - 16px); margin: 0 8px 8px; border-radius: 40px; padding-bottom: 24px; max-height: calc(100% - var(--safe-t) - 24px); box-shadow: 0 20px 50px -16px rgba(8, 7, 12, .8); }
+.sheet-wrap.closing .sheet.float { animation-name: down-float; }
+@keyframes down-float { to { transform: translateY(calc(100% + 16px)); } }
+/* a yes-or-no question: centered, the iPhone way. Cancel on the left, the answer on the right; red when it can't be undone */
+.alert-wrap { position: fixed; inset: 0; z-index: calc(var(--z-sheet) + 1); display: grid; place-items: center; padding: 24px 34px; background: rgba(8, 7, 12, .5); animation: fade var(--t-fast); }
+.alert-wrap.closing { pointer-events: none; animation: fade-out 160ms var(--ease-out) forwards; }
+.alert { width: 100%; max-width: 320px; padding: 22px 18px 16px; border-radius: 34px; text-align: center; color: var(--chalk);
+  background: rgba(40, 36, 52, .9); -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7); box-shadow: var(--glass-edge), 0 30px 60px -20px #000; animation: alert-in 260ms var(--spring); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .alert { background: var(--surface-2); } }
+@keyframes alert-in { from { transform: scale(1.08); opacity: 0; } }
+.alert-t { margin: 0 4px; font: 700 18px/1.25 var(--body); }
+.alert .ask-body { margin: 8px 4px 0; font-size: 15px; line-height: 1.4; }
+.alert-bt { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.alert-bt .btn { flex: 1 1 0; min-width: max-content; min-height: 48px; padding: 0 16px; border-radius: 24px; justify-content: center; background: rgba(255, 255, 255, .13); color: var(--chalk); font-weight: 700; }
+.alert-bt .btn.primary { background: var(--chalk); color: var(--on-color); }
+.alert-bt .btn.danger { background: var(--danger); color: var(--on-color); }
 @keyframes fade-out { to { opacity: 0; } }
-/* a question: one clear answer, and a way out */
-.sheet.ask .sheet-head h2 { white-space: normal; font-size: 26px; line-height: 1.06; }
-.ask-body { margin: 16px 0 6px; color: var(--chalk-2); line-height: 1.45; }
-.sheet.ask .btn { margin-top: 12px; }
-.sheet.ask .btn.danger { background: var(--danger); color: var(--on-color); padding: 0 20px; }
+.ask-body { color: var(--chalk-2); }
 .sheet .toggle { margin-top: 10px; }
 .btn.danger.leave { margin: 8px 0 0 -12px; }
 .sheet-head h2 { font-size: 30px; line-height: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -289,11 +302,23 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; letter-sp
 .home { height: 100%; min-height: 100%; overflow-y: auto; overscroll-behavior: contain; max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; padding: 0 0 var(--tabs-h, calc(var(--safe-b) + 56px)); scrollbar-width: none; }
 .home::-webkit-scrollbar { display: none; }
 .home, .page { animation: fade var(--t-fast); }
-/* the large title, with one line of what is waiting; it turns to glass once the list slides under it */
-.home-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: calc(var(--safe-t) + 14px) calc(var(--inset) + 2px) 12px calc(var(--inset) + 6px); flex: none; transition: background-color var(--t-base) var(--ease-out), box-shadow var(--t-base) var(--ease-out); }
-.home-top.scrolled { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: inset 0 -1px 0 var(--seam); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .home-top.scrolled { background: var(--ground-2); } }
-.ht-txt { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+/* (12-08) the iPhone top: a slim bar that stays (safe area + 44pt) and a large title that scrolls away under it.
+   No frosted glass: once the page moves, a soft fade of the ground sits behind the bar, and the small title fades in. */
+.top-bar { position: sticky; top: 0; z-index: 20; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  height: calc(var(--safe-t) + 48px); margin-bottom: calc(-1 * (var(--safe-t) + 48px)); padding: calc(var(--safe-t) + 2px) calc(var(--inset) + 2px) 2px; pointer-events: none; }
+.top-bar::before { content: ''; position: absolute; inset: 0 0 auto; height: calc(100% + 36px); z-index: -1; pointer-events: none; opacity: 0; transition: opacity var(--t-base) var(--ease-out);
+  background: linear-gradient(180deg, var(--ground) 0, rgba(15, 13, 21, .94) 58%, rgba(15, 13, 21, 0) 100%); }
+.top-bar.scrolled::before { opacity: 1; }
+.tb-side { min-width: 44px; display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+.tb-side.end { justify-content: flex-end; }
+.tb-title { position: absolute; left: 72px; right: 72px; bottom: 2px; height: 44px; display: grid; place-items: center; font: 400 19px/1 var(--display); color: var(--chalk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; transform: translateY(6px); transition: opacity var(--t-fast) var(--ease-out), transform var(--t-base) var(--ease-out); pointer-events: none; }
+.top-bar.tucked .tb-title { opacity: 1; transform: none; }
+.bar-btn.icon-btn { width: 44px; height: 44px; border-radius: 50%; color: var(--chalk); background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--lift-quiet); }
+.large-title { flex: none; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: calc(var(--safe-t) + 54px) calc(var(--inset) + 6px) 12px; }
+.large-title h1 { margin: 0; font-size: var(--fs-title); line-height: .95; }
+.page > .top-bar { margin-left: calc(-1 * var(--inset)); margin-right: calc(-1 * var(--inset)); }
+.page > .large-title { padding-left: 6px; padding-right: 6px; padding-bottom: 14px; }
 .home-sum { margin: 0; font: 700 var(--fs-sub)/1.2 var(--body); color: var(--chalk-2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .me-btn { border-radius: 50%; width: 44px; height: 44px; display: grid; place-items: center; }
 .chats { list-style: none; padding: 0 var(--inset); margin: 0; display: flex; flex-direction: column; gap: var(--gap-card); }
@@ -351,15 +376,10 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; letter-sp
 .page .empty { margin: 4px 0 0; min-height: calc(100vh - var(--safe-t) - var(--safe-b) - 130px); min-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 130px); padding: 24px 20px 24px; border-radius: var(--r-card); box-shadow: var(--edge-light), var(--lift); }
 
 /* ---- pages (You, Saved) ---- */
-.page { min-height: 100%; max-width: 620px; margin: 0 auto; padding: var(--safe-t) var(--inset) calc(var(--safe-b) + 40px); }
-.page-top { display: flex; align-items: center; gap: 4px; min-height: 64px; margin: 0 calc(-1 * var(--inset)) 8px; padding: 10px 16px 4px 6px; }
-.page-top h1 { font-size: var(--fs-title); line-height: 1; flex: 1; }
-.page-top > span { display: none; }
+.page { min-height: 100%; max-width: 620px; margin: 0 auto; padding: 0 var(--inset) calc(var(--safe-b) + 40px); }
 
 /* ---- You ---- */
 .page[data-you] { background: var(--ground); }
-.page.has-tabs .page-top { padding-left: calc(var(--inset) + 6px); }
-.page-top .icon-btn { background: var(--surface); box-shadow: var(--lift-quiet); margin-right: 8px; }
 .card { background: none; border: 0; border-radius: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0; align-items: stretch; }
 .card.profile { margin: 0; padding: 18px 16px 16px; border-radius: var(--r-card); color: var(--on-color); display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; column-gap: 14px; row-gap: 14px; --ring: var(--on-color);
   background: var(--sheen), linear-gradient(90deg, var(--room) 0 52%, transparent 90%), var(--pat), var(--room); box-shadow: var(--edge-light), var(--lift); }
@@ -439,7 +459,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; letter-sp
 @keyframes door-down { to { transform: translateY(100%); } }
 
 .chat-top { position: absolute; top: 0; left: 0; right: 0; z-index: var(--z-chrome); display: flex; align-items: center; gap: 0; height: calc(var(--safe-t) + var(--band-h)); padding: var(--safe-t) 4px 0; color: var(--on-color);
-  background: linear-gradient(var(--on-color) 0 0) top / 100% var(--safe-t) no-repeat, var(--room); transition: background-color var(--t-base) var(--ease-out), color var(--t-base); }
+  background: var(--room); transition: background-color var(--t-base) var(--ease-out), color var(--t-base); }
 .chat-top .glass { background: none; }
 .chat-title { flex: 1; min-width: 0; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 6px 0 2px; border-radius: 0; }
 .chat-title .t { font: 400 22px/1 var(--display); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -96,7 +96,7 @@
 
 /* ---- depth (11-28): the band and the deck have light on them and lift off the thread; the thread reads at a glance ---- */
 /* the band: the room's color with a sheen, a soft shadow under it, and a subtitle that says who is here */
-.chat-top { background: linear-gradient(var(--on-color) 0 0) top / 100% var(--safe-t) no-repeat, linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 70%) bottom / 100% var(--band-h) no-repeat, var(--room);
+.chat-top { background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 70%) bottom / 100% var(--band-h) no-repeat, var(--room);
   box-shadow: 0 10px 22px -10px rgba(8, 7, 12, .75); }
 .chat-top .glass { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 .t-wrap { min-width: 0; display: flex; flex-direction: column; gap: 3px; }

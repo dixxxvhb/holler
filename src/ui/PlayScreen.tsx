@@ -8,6 +8,7 @@ import { CATALOG, GROUPS, GROUP_LABEL, countLine, type CatalogItem } from '../ga
 import { GAME_NAME, myGo, tileLine } from '../games/roundLogic';
 import { AvatarStack, Sheet, chatTitle, toast } from './bits';
 import { Icon } from './icons';
+import { TopBar } from './TopBar';
 
 const ICON: Record<GameKind, string> = Object.fromEntries(CATALOG.map(c => [c.kind, c.icon])) as Record<GameKind, string>;
 const changed = (g: Game) => new Date(g.endedAt || g.turnSince || g.since || g.createdAt).getTime() || 0;
@@ -22,7 +23,6 @@ export function PlayScreen() {
   const [games, setGames] = useState<Game[] | null>(lastGames);
   const [err, setErr] = useState(false);
   const [pick, setPick] = useState<CatalogItem | null>(null);
-  const [scrolled, setScrolled] = useState(false);
   const [rise] = useState(() => !rose);
   useEffect(() => { rose = true; }, []);
   const alive = useRef(true);
@@ -68,10 +68,9 @@ export function PlayScreen() {
   let n = 0;   // the order the cards rise in
 
   return (
-    <div className={`home play ${rise ? 'rise' : ''}`} onScroll={e => { const s = (e.currentTarget as HTMLElement).scrollTop > 4; if (s !== scrolled) setScrolled(s); }}>
-      <header className={`home-top ${scrolled ? 'scrolled' : ''}`}>
-        <div className="ht-txt"><h1 className="shell-title">Play</h1>{summary && <p className="home-sum">{summary}</p>}</div>
-      </header>
+    <div className={`home play ${rise ? 'rise' : ''}`}>
+      <TopBar title="Play" />
+      <header className="large-title"><h1 className="shell-title">Play</h1>{summary && <p className="home-sum">{summary}</p>}</header>
 
       {(waiting || failed || yours.length > 0) && <h2 className="sec-lbl">Your go</h2>}
       {waiting ? skel : failed ? (

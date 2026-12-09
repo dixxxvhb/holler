@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { publicUrl, type Person } from '../lib/api';
 import type { Status } from '../lib/live';
 import { Icon } from './icons';
@@ -26,6 +26,16 @@ export function AvatarStack({ people, size = 34, max = 4 }: { people: Person[]; 
 
 const SHEET_OUT = 200;
 const openSheets: object[] = [];   // bottom to top, so Escape only reaches the one on top
+/** Escape closes only the sheet or question on top. */
+function useEscape(open: boolean, closeRef: { current: () => void }) {
+  useEffect(() => {
+    if (!open) return;
+    const me = {}; openSheets.push(me);
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && openSheets[openSheets.length - 1] === me) { e.stopImmediatePropagation(); closeRef.current(); } };
+    window.addEventListener('keydown', k);
+    return () => { window.removeEventListener('keydown', k); const i = openSheets.indexOf(me); if (i >= 0) openSheets.splice(i, 1); };
+  }, [open, closeRef]);
+}
 /** A block that slides up. It leaves the way it came (so what was in it stays put while it goes), the band stays at the top
  *  while the rest scrolls, and you can pull it down by the band. */
 export function Sheet({ open, onClose, children, title, className, room, you }: { open: boolean; onClose: () => void; children: ReactNode; title?: string; className?: string; room?: string; you?: string }) {
@@ -41,13 +51,15 @@ export function Sheet({ open, onClose, children, title, className, room, you }: 
     const t = setTimeout(() => setShown(false), SHEET_OUT);
     return () => clearTimeout(t);
   }, [open]);
-  useEffect(() => {
-    if (!open) return;
-    const me = {}; openSheets.push(me);
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && openSheets[openSheets.length - 1] === me) { e.stopImmediatePropagation(); closeRef.current(); } };
-    window.addEventListener('keydown', k);
-    return () => { window.removeEventListener('keydown', k); const i = openSheets.indexOf(me); if (i >= 0) openSheets.splice(i, 1); };
-  }, [open]);
+  useEscape(open, closeRef);
+  // short sheets float off the edges with big corners; a sheet taller than about 72% of the screen stays on the bottom (Chat info, Leaving soon)
+  useLayoutEffect(() => {
+    const s = el.current; if (!s || !shown) return;
+    const fit = () => s.classList.toggle('float', s.scrollHeight <= window.innerHeight * 0.72);
+    fit();
+    const ro = new ResizeObserver(fit); ro.observe(s); for (const c of Array.from(s.children)) ro.observe(c);
+    return () => ro.disconnect();
+  }, [shown, title, className]);
   if (!open && !shown) return null;
   const v = last.current;
   const closing = !open;
@@ -77,20 +89,35 @@ export function Sheet({ open, onClose, children, title, className, room, you }: 
   );
 }
 
-/** One question in a small sheet, in place of the browser's own pop-up. `await ask({...})` is true for yes. */
+/** One question, centered, the iPhone way, in place of the browser's own pop-up. `await ask({...})` is true for yes. */
 type AskT = { title: string; body?: string; yes: string; no?: string; danger?: boolean };
 let pushAsk: (a: AskT, done: (v: boolean) => void) => void = (a, done) => done(window.confirm(a.title));
 export function ask(a: AskT) { return new Promise<boolean>(r => pushAsk(a, r)); }
 export function Asker() {
   const [q, setQ] = useState<{ a: AskT; done: (v: boolean) => void } | null>(null);
+  const [shown, setShown] = useState<AskT | null>(null);   // stays while it fades out
   useEffect(() => { pushAsk = (a, done) => setQ(cur => { cur?.done(false); return { a, done }; }); }, []);
+  useEffect(() => {
+    if (q) { setShown(q.a); return; }
+    const t = setTimeout(() => setShown(null), 160);
+    return () => clearTimeout(t);
+  }, [q]);
   const end = (v: boolean) => { q?.done(v); setQ(null); };
+  const endRef = useRef(() => end(false)); endRef.current = () => end(false);
+  useEscape(!!q, endRef);
+  const a = q?.a || shown;
+  if (!a) return null;
   return (
-    <Sheet open={!!q} onClose={() => end(false)} title={q?.a.title} className="ask" you="#f7f6fb">
-      {q?.a.body && <p className="ask-body">{q.a.body}</p>}
-      <button className={`btn wide ${q?.a.danger ? 'danger' : 'primary'}`} autoFocus onClick={() => end(true)}>{q?.a.yes}</button>
-      <button className="btn wide" onClick={() => end(false)}>{q?.a.no || 'Cancel'}</button>
-    </Sheet>
+    <div className={`alert-wrap ${q ? '' : 'closing'}`} onClick={() => end(false)}>
+      <div className="alert" role="alertdialog" aria-modal="true" aria-labelledby="alert-t" onClick={e => e.stopPropagation()}>
+        <h2 id="alert-t" className="alert-t">{a.title}</h2>
+        {a.body && <p className="ask-body">{a.body}</p>}
+        <div className="alert-bt">
+          <button className="btn" onClick={() => end(false)}>{a.no || 'Cancel'}</button>
+          <button className={`btn ${a.danger ? 'danger' : 'primary'}`} autoFocus onClick={() => end(true)}>{a.yes}</button>
+        </div>
+      </div>
+    </div>
   );
 }
 

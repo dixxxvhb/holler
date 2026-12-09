@@ -4,6 +4,7 @@ import { api, publicUrl, type ChatFull, type Polo } from '../lib/api';
 import { ago, toast, tone } from './bits';
 import { Icon } from './icons';
 import { Player } from './Player';
+import { TopBar } from './TopBar';
 
 export function Saved() {
   const { home, go } = useApp();
@@ -17,10 +18,8 @@ export function Saved() {
 
   return (
     <div className="page" data-you="" style={{ ['--room' as string]: tone(me.color) }}>
-      <header className="page-top">
-        <button className="icon-btn" onClick={() => go('/settings')} aria-label="Back"><Icon name="back" /></button>
-        <h1>Saved</h1><span />
-      </header>
+      <TopBar title="Saved" left={<button className="icon-btn bar-btn" onClick={() => go('/settings')} aria-label="Back"><Icon name="back" /></button>} />
+      <header className="large-title"><h1>Saved</h1></header>
       {list === null ? <div className="grid" aria-busy="true">{[0, 1, 2, 3, 4, 5].map(i => <span key={i} className="g-tile sk" />)}</div> : list.length === 0 ? (
         <div className="empty"><h2>Nothing saved yet</h2><p className="muted">Tap Save while watching a holler to find it here again. Saved hollers still leave with the rest, so save the ones you want to your camera roll.</p></div>
       ) : (

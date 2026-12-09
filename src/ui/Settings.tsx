@@ -8,6 +8,7 @@ import { speechSupported, isIOS } from '../lib/speech';
 import { enablePush, pushState } from '../lib/push';
 import { Avatar, COLORS, Sheet, Toggle, ask, toast, tone } from './bits';
 import { Icon } from './icons';
+import { TopBar } from './TopBar';
 import { isSimple, setSimple, camMode, setCamMode, type CamMode } from '../lib/device';
 import { ProfileSheet } from './Profile';
 
@@ -73,9 +74,8 @@ export function Settings({ onSignOut }: { onSignOut: () => void }) {
 
   return (
     <div className="page has-tabs" data-you="" style={{ ['--room' as string]: tone(me.color) }}>
-      <header className="page-top">
-        <h1>You</h1><span />
-      </header>
+      <TopBar title="You" />
+      <header className="large-title"><h1>You</h1></header>
 
       <section className="card profile">
         <button className="av-edit" onClick={() => fileRef.current?.click()} aria-label="Change photo">
