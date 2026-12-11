@@ -90,9 +90,9 @@ try {
   await A.click('.lu-no'); await A.click('.lu-ask .btn:has-text("Make a guess")'); await A.waitForTimeout(300);
   check(await A.locator('.lu-board.guessing').count() === 1, 'guess mode');
   await shot(A, '08-A-guessing');
-  await A.locator('.lu-card:not(.down)').first().click(); await A.waitForSelector('.sheet.ask'); await A.waitForTimeout(400);
+  await A.locator('.lu-card:not(.down)').first().click(); await A.waitForSelector('.alert'); await A.waitForTimeout(400);
   await shot(A, '09-A-guess-ask');
-  await A.locator('.sheet.ask .btn:has-text("Guess")').click(); await A.waitForTimeout(1500);
+  await A.locator('.alert .btn:has-text("Guess")').click(); await A.waitForTimeout(1500);
   const end = await status(A);
   check(/win|lose/i.test(end), `game over for A: "${end}"`);
   check(await A.locator('.lu-reveal-card').count() === 2, 'both faces revealed');
