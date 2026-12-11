@@ -6,6 +6,7 @@ export { Reveal } from './Reveal';
 export { CharadesGuess, PokerWatch, RoundBanner, RoundPage, RoundStart } from './Rounds';
 export { DuelPage, DuelStart } from './Boards';
 export { CardPage, CardStart } from './Cards';
+export { LineupPage, LineupStart } from './Lineup';
 export { QuickPage, QuickStart } from './Quick';
 export { SpotLive, SpotPage, SpotStart } from './Spot';
 export { LaughBanner, LaughPage, LaughStart } from './Laugh';

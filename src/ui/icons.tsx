@@ -47,6 +47,7 @@ const P: Record<string, string> = {
   lock: 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3',
   facecam: 'M3 6.5h12v11H3zM15 10.5l6-3v9l-6-3',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  lineup: 'M7 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20a5 5 0 0 1 10 0M17 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 20a5 5 0 0 1 10 0',
   grid: 'M9 3v18M15 3v18M3 9h18M3 15h18',
   board: 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18M3 3h6v6H3zM15 3h6v6h-6zM9 9h6v6H9zM3 15h6v6H3zM15 15h6v6h-6z',
   letters: 'M3 20l5-14 5 14M5 15h6M15 20v-9M15 11a3 3 0 0 1 6 0v9',

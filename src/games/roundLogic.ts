@@ -4,15 +4,15 @@
 import type { ChatFull, Game, Person } from '../lib/api';
 
 export const GAME_NAME: Record<Game['kind'], string> = {
-  passiton: 'Pass It On', poker: 'Poker Face', charades: 'Charades Relay', ttt: 'Tic-Tac-Toe', checkers: 'Checkers', words: 'Seven Letters', trivia: 'Trivia', spot: 'On The Spot', laugh: "Don't Laugh", lastcard: 'Last Card', zoom: 'Zoom In', said: 'Who Said It',
+  passiton: 'Pass It On', poker: 'Poker Face', charades: 'Charades Relay', ttt: 'Tic-Tac-Toe', checkers: 'Checkers', words: 'Seven Letters', trivia: 'Trivia', spot: 'On The Spot', laugh: "Don't Laugh", lastcard: 'Last Card', zoom: 'Zoom In', said: 'Who Said It', lineup: 'The Lineup',
 };
 /** Strip tiles are narrow. */
 export const TILE_NAME: Record<Game['kind'], string> = {
-  passiton: 'Pass It On', poker: 'Poker Face', charades: 'Charades', ttt: 'Tic-Tac-Toe', checkers: 'Checkers', words: '7 Letters', trivia: 'Trivia', spot: 'On The Spot', laugh: "Don't Laugh", lastcard: 'Last Card', zoom: 'Zoom In', said: 'Who Said It',
+  passiton: 'Pass It On', poker: 'Poker Face', charades: 'Charades', ttt: 'Tic-Tac-Toe', checkers: 'Checkers', words: '7 Letters', trivia: 'Trivia', spot: 'On The Spot', laugh: "Don't Laugh", lastcard: 'Last Card', zoom: 'Zoom In', said: 'Who Said It', lineup: 'The Lineup',
 };
 export const isDuel = (g: Game) => g.kind === 'ttt' || g.kind === 'checkers';
 /** Games where one person is up at a time (turnPerson). */
-export const isTurns = (g: Game) => isDuel(g) || g.kind === 'lastcard';
+export const isTurns = (g: Game) => isDuel(g) || g.kind === 'lastcard' || g.kind === 'lineup';
 export const isQuick = (g: Game) => g.kind === 'words' || g.kind === 'trivia';
 export const isFace = (g: Game) => g.kind === 'spot' || g.kind === 'laugh';
 

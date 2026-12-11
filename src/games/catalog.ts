@@ -17,6 +17,7 @@ export const CATALOG: CatalogItem[] = [
   { kind: 'words', group: 'quick', icon: 'letters', min: 2, max: 5, line: 'Same seven letters for everyone. Make as many words as you can before the clock runs out.' },
   { kind: 'trivia', group: 'quick', icon: 'quiz', min: 2, max: 5, line: 'Ten questions, fifteen seconds each. Same questions for everyone. Faster scores more.' },
   { kind: 'said', group: 'quick', icon: 'wow', min: 3, max: 6, line: 'Everyone answers a prompt about each other. Then guess who wrote what about you. No camera needed.' },
+  { kind: 'lineup', group: 'board', icon: 'lineup', min: 2, max: 2, line: 'Guess their secret face from 24 people with full files. Yes or no questions only, the weirder the better.' },
   { kind: 'lastcard', group: 'board', icon: 'cards', min: 2, max: 6, line: 'Match by color or number, hit them with Skips and Draw Twos, and get rid of every card first.' },
   { kind: 'checkers', group: 'board', icon: 'board', min: 2, max: 2, line: 'Classic checkers, one move at a time. Jumps are a must.' },
   { kind: 'ttt', group: 'board', icon: 'grid', min: 2, max: 2, line: 'Three in a row. Quick, and always good for a rematch.' },

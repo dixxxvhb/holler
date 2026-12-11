@@ -45,7 +45,7 @@ export type Game = {
   acted?: string[]; acts?: CharadesAct[];
   // Tic-Tac-Toe and Checkers
   board?: string; moves?: number; last?: ({ cell?: number; path?: number[]; captured?: number } & Partial<CardEvent>) | null; quiet?: number;
-  winner?: string | null; result?: 'win' | 'draw' | 'resign' | 'idle' | 'left' | null;
+  winner?: string | null; result?: 'win' | 'draw' | 'resign' | 'idle' | 'left' | 'wrong' | null;
   // Last Card (your own hand only; everyone's shows once it's over)
   top?: string; color?: string; dir?: number; log?: CardEvent[]; counts?: Record<string, number>; hand?: string[] | null;
   drawn?: string | null; deckLeft?: number; hands?: Record<string, string[]> | null;
@@ -60,7 +60,15 @@ export type Game = {
   filmed?: string[]; skipped?: string[]; shots?: ZoomShot[];
   // Who Said It
   wrote?: string[]; boards?: SaidBoard[]; scores?: Record<string, { right: number; fooled: number }>;
+  // The Lineup (board and log arrive under the shared keys: read them with lineupBoard() and lineupLog())
+  need?: 'ask' | 'reply'; rule?: 'classic' | 'miss'; missed?: string[]; mine?: string | null; secrets?: Record<string, string> | null;
+  down?: string[]; downs?: Record<string, string[]> | null; standing?: Record<string, number>;
 };
+/** The Lineup: one question (q, then a/note once answered) or one guess. */
+export type LineupEntry = { by: string; at: string; q?: string; a?: 'yes' | 'no'; note?: string | null; aAt?: string; guess?: string; ok?: boolean };
+export type LineupMove = { flip: string[] } | { resign: true } | { answer?: 'yes' | 'no'; note?: string; ask?: string; guess?: string };
+export const lineupBoard = (g: Game) => (Array.isArray(g.board) ? g.board : []) as unknown as string[];
+export const lineupLog = (g: Game) => (g.log || []) as unknown as LineupEntry[];
 /** Zoom In: at = how far out it was when you knew it (0 = all the way in, 1 = the whole picture); got = you said you got it. */
 export type ZoomGuess = { at: number; text: string; got: boolean | null; ts?: string };
 /** answer and guesses are null until you've guessed it (always there for your own, and once the game is over). */
@@ -79,7 +87,7 @@ export type SpotTake = { who: string; at: string; qids: string[]; picks: { pick:
 export type LaughWatch = { done?: boolean; cracked?: number | null; at?: string; clip?: Polo | null };
 export type LaughAct = { who: string; at: string; clip: Polo | null; mine: LaughWatch | null; results: Record<string, LaughWatch> | null };
 export const laughActs = (g: Game) => (g.acts || []) as unknown as LaughAct[];
-export type GameKind = 'passiton' | 'poker' | 'charades' | 'ttt' | 'checkers' | 'words' | 'trivia' | 'spot' | 'laugh' | 'lastcard' | 'zoom' | 'said';
+export type GameKind = 'passiton' | 'poker' | 'charades' | 'ttt' | 'checkers' | 'words' | 'trivia' | 'spot' | 'laugh' | 'lastcard' | 'zoom' | 'said' | 'lineup';
 export type CardEvent = { who: string; kind: 'play' | 'draw' | 'keep' | 'take' | 'idle' | 'left'; at: string; card?: string; color?: string;
   skip?: string; stack?: string; hit?: string; n?: number; forgot?: number; called?: boolean };
 export type CardMove = { play: string; color?: string; last?: boolean } | { draw: true } | { pass: true };
@@ -164,7 +172,7 @@ export const api = {
   pushSub: (sub: object, on: boolean) => rpc<void>('holler_push_sub', { p_sub: sub, p_on: on }),
   gameStart: (chat: string, order: string[], turnSec: number, phrase: string, deckId: string) =>
     rpc<Game>('holler_game_start', { p_chat: chat, p_kind: 'passiton', p_order: order, p_turn_sec: turnSec, p_phrase: phrase, p_deck_id: deckId }),
-  gameStart2: (chat: string, kind: Exclude<GameKind, 'passiton' | 'lastcard'>, order: string[], opts: object) =>
+  gameStart2: (chat: string, kind: Exclude<GameKind, 'passiton' | 'lastcard' | 'lineup'>, order: string[], opts: object) =>
     rpc<Game>('holler_game_start2', { p_chat: chat, p_kind: kind, p_order: order, p_opts: opts }),
   gameVote: (id: string, pick: string) => rpc<Game>('holler_game_vote', { p_game: id, p_pick: pick }),
   gameGuess: (id: string, actor: string, text: string, t: number) =>
@@ -180,6 +188,9 @@ export const api = {
   cardStart: (chat: string, order: string[], opts: { stack?: boolean } = {}) => rpc<Game>('holler_card_start', { p_chat: chat, p_order: order, p_opts: opts }),
   cardMove: (id: string, version: number, move: CardMove) => rpc<Game>('holler_card_move', { p_game: id, p_version: version, p_move: move }),
   cardLeave: (id: string) => rpc<Game>('holler_card_leave', { p_game: id }),
+  lineupStart: (chat: string, order: string[], opts: { board: string[]; rule: 'classic' | 'miss' }) =>
+    rpc<Game>('holler_lineup_start', { p_chat: chat, p_order: order, p_opts: opts }),
+  lineupMove: (id: string, version: number, move: LineupMove) => rpc<Game>('holler_lineup_move', { p_game: id, p_version: version, p_move: move }),
   gameResign: (id: string) => rpc<Game>('holler_game_resign', { p_game: id }),
   zoomMove: (id: string, move: ZoomMove) => rpc<Game>('holler_zoom_move', { p_game: id, p_move: move }),
   saidMove: (id: string, move: SaidMove) => rpc<Game>('holler_said_move', { p_game: id, p_move: move }),

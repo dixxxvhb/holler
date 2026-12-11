@@ -103,6 +103,7 @@ export function ChatScreen({ chatId }: { chatId: string }) {
   const [roundKind, setRoundKind] = useState<'poker' | 'charades' | null>(null);
   const [duelKind, setDuelKind] = useState<'ttt' | 'checkers' | null>(null);
   const [cardsOpen, setCardsOpen] = useState(false);
+  const [lineupOpen, setLineupOpen] = useState(false);
   const [quickKind, setQuickKind] = useState<'words' | 'trivia' | null>(null);
   const [faceKind, setFaceKind] = useState<'spot' | 'laugh' | 'zoom' | 'said' | null>(null);
   const spotPicks = useRef<{ pick: number; ms: number }[]>([]);
@@ -693,7 +694,7 @@ export function ChatScreen({ chatId }: { chatId: string }) {
   type RoundKind = Exclude<Game['kind'], 'passiton'>;
   const pickCard = () => { if (camBlocked('card')) return; setPlayOpen(false); void deal(deck); setPanel('card'); };
   const pickPassItOn = () => { if (camBlocked('passiton')) return; setPlayOpen(false); setStartOpen(true); };
-  const pickRound = (k: RoundKind) => { if (k !== 'lastcard' && k !== 'zoom' && k !== 'said' && camBlocked(k)) return; setPlayOpen(false); if (k === 'lastcard') setCardsOpen(true); else if (k === 'ttt' || k === 'checkers') setDuelKind(k); else if (k === 'words' || k === 'trivia') setQuickKind(k); else if (k === 'spot' || k === 'laugh' || k === 'zoom' || k === 'said') setFaceKind(k); else setRoundKind(k); };
+  const pickRound = (k: RoundKind) => { if (k !== 'lastcard' && k !== 'zoom' && k !== 'said' && k !== 'lineup' && camBlocked(k)) return; setPlayOpen(false); if (k === 'lastcard') setCardsOpen(true); else if (k === 'lineup') setLineupOpen(true); else if (k === 'ttt' || k === 'checkers') setDuelKind(k); else if (k === 'words' || k === 'trivia') setQuickKind(k); else if (k === 'spot' || k === 'laugh' || k === 'zoom' || k === 'said') setFaceKind(k); else setRoundKind(k); };
 
   // ---- deep links: /c/<id>/cam, /c/<id>/g/<gameId>, /c/<id>/start/<kind> (the tail leaves the address once handled) ----
   const linkDone = useRef('');
@@ -709,7 +710,7 @@ export function ChatScreen({ chatId }: { chatId: string }) {
     else if (tail === 'g') { const g = (chat?.games || []).find(x => x.id === v); if (g) openDock(g); }
     else if (v === 'card') pickCard();
     else if (v === 'passiton') pickPassItOn();
-    else if ((['poker', 'charades', 'ttt', 'checkers', 'words', 'trivia', 'spot', 'laugh', 'lastcard', 'zoom', 'said'] as string[]).includes(v)) pickRound(v as RoundKind);
+    else if ((['poker', 'charades', 'ttt', 'checkers', 'words', 'trivia', 'spot', 'laugh', 'lastcard', 'zoom', 'said', 'lineup'] as string[]).includes(v)) pickRound(v as RoundKind);
     if (!routeInMemory) history.replaceState(null, '', `${location.pathname}#/c/${chatId}`);
   }, [linkKey, chat, G]); // eslint-disable-line react-hooks/exhaustive-deps
   const camLive = camState === 'on' && cam === 'on';
@@ -967,6 +968,10 @@ export function ChatScreen({ chatId }: { chatId: string }) {
           onStarted={g => { setCardsOpen(false); setChat(c => (c ? { ...c, games: [...(c.games || []), g] } : c)); setGameId(g.id); }} />
         {openGame && openGame.kind === 'lastcard' && <G.CardPage game={openGame} chat={chat} me={me} float={floatGame} onClose={closeGame} onChanged={gameChanged}
           onRematch={g => { setChat(c => (c ? { ...c, games: [...(c.games || []), g] } : c)); setGameId(g.id); }} />}
+        <G.LineupStart open={lineupOpen} onClose={() => setLineupOpen(false)} chat={chat} me={me}
+          onStarted={g => { setLineupOpen(false); setChat(c => (c ? { ...c, games: [...(c.games || []), g] } : c)); setGameId(g.id); }} />
+        {openGame && openGame.kind === 'lineup' && <G.LineupPage game={openGame} chat={chat} me={me} float={floatGame} onClose={closeGame} onChanged={gameChanged}
+          onRematch={g => { setChat(c => (c ? { ...c, games: [...(c.games || []), g] } : c)); setGameId(g.id); }} />}
         {duelKind && <G.DuelStart open={!!duelKind} kind={duelKind} onClose={() => setDuelKind(null)} chat={chat} me={me}
           onStarted={g => { setDuelKind(null); setChat(c => (c ? { ...c, games: [...(c.games || []), g] } : c)); setGameId(g.id); }} />}
         {quickKind && <G.QuickStart open={!!quickKind} kind={quickKind} onClose={() => setQuickKind(null)} chat={chat} me={me}
@@ -1017,7 +1022,7 @@ function placeTile(root: HTMLElement) {
 
 const GAME_ICON: Record<Game['kind'], string> = {
   passiton: 'chain', poker: 'facecam', charades: 'eye', spot: 'timer', laugh: 'laugh', words: 'letters', trivia: 'quiz', lastcard: 'cards', checkers: 'board', ttt: 'grid',
-  zoom: 'camera', said: 'wow',
+  zoom: 'camera', said: 'wow', lineup: 'lineup',
 };
 
 /** Camera, voice only, or notes and games: for a phone whose camera won't cooperate. Kept per device. */
