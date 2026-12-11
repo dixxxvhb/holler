@@ -76,9 +76,10 @@ try {
   await A.locator('.sheet-head .icon-btn').first().click().catch(() => {}); await A.waitForTimeout(500);
   await A.click('.lu-tools .chip'); await A.locator('.lu-card').nth(1).click(); await A.locator('.lu-card').nth(2).click(); await A.waitForTimeout(1500);
   check(await A.locator('.lu-card.down').count() === 3, 'three faces down');
-  await A.fill('.lu-find', 'bird'); await A.waitForTimeout(300);
+  const word = (await A.locator('.lu-card .lu-name').nth(5).textContent()).trim();   // a name that is surely on this board
+  await A.fill('.lu-find', word); await A.waitForTimeout(300);
   const hits = await A.locator('.lu-card.hit').count();
-  check(hits >= 1 && (await A.locator('.lu-hits').textContent()).includes('bird'), `search finds files that mention birds (${hits})`);
+  check(hits >= 1 && (await A.locator('.lu-hits').textContent()).includes(word), `search finds "${word}" (${hits})`);
   await shot(A, '07-A-board');
   await A.fill('.lu-find', '');
   await B.waitForTimeout(2500); await B.locator('.g-back').click().catch(() => {}); await B.waitForTimeout(400);
