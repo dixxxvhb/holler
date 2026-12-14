@@ -8,7 +8,9 @@ const [cmd, arg] = process.argv.slice(2);
 if (cmd === 'sql') {
   const query = arg.endsWith('.sql') ? readFileSync(arg, 'utf8') : arg;
   const r = await api('/database/query', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query }) });
-  console.log(r.status, JSON.stringify(await r.json(), null, 1).slice(0, 6000));
+  // SB_FULL=1: the whole answer, for scripts that parse it (clean-qa broke on a cut-off list of files, 12-13)
+  const out = JSON.stringify(await r.json(), null, 1);
+  console.log(r.status, process.env.SB_FULL ? out : out.slice(0, 6000));
 } else if (cmd === 'get') {
   const r = await api(arg); console.log(r.status, JSON.stringify(await r.json(), null, 1).slice(0, 6000));
 } else if (cmd === 'secrets') {

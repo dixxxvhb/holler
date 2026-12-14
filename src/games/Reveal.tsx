@@ -61,7 +61,7 @@ export function Reveal({ game: g0, chat, me, studio, onCamWanted, onClose, onCha
 
   const startFilm = async () => {
     if (!film || filming.current || !studio?.stream || studio.recording) return;
-    try { filming.current = true; await studio.start('video', { videoBits: 500_000 }); setIsFilming(true); } catch { filming.current = false; }
+    try { filming.current = true; await studio.start('video', { videoBits: 500_000, quiet: true }); setIsFilming(true); } catch { filming.current = false; }
   };
   // the camera came on while a clip is already playing: start filming now
   useEffect(() => { const v = vid.current; if (studio && film && phase === 'reel' && v && !v.paused) void startFilm(); }, [studio]); // eslint-disable-line react-hooks/exhaustive-deps

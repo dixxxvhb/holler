@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 const env = Object.fromEntries(readFileSync('.env.local', 'utf8').trim().split(/\r?\n/).map(l => l.split('=')));
-const sql = q => JSON.parse(execFileSync('node', ['scripts/sb.mjs', 'sql', q], { env: { ...process.env, MSYS_NO_PATHCONV: '1' } }).toString().replace(/^\d+ /, ''));
+const sql = q => JSON.parse(execFileSync('node', ['scripts/sb.mjs', 'sql', q], { env: { ...process.env, MSYS_NO_PATHCONV: '1', SB_FULL: '1' }, maxBuffer: 64 << 20 }).toString().replace(/^\d+ /, ''));
 const QA = `(select id from holler.people where name in ('QA Bot','Avery QA','Blake QA') or name like 'ZZTest%')`;
 // 1. mark their hollers deleted so the storage delete policy lets the files go
 // a QA holler the per-chat limit took out sits in a hold and storage keeps a held file: QA files have no hold (no-op until limits.sql is applied)

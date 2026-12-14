@@ -412,7 +412,12 @@ export class Studio {
   }
   get canPause() { return typeof MediaRecorder !== 'undefined' && 'pause' in MediaRecorder.prototype; }
 
-  async start(kind: 'video' | 'audio' = 'video', opts: { videoBits?: number } = {}) {
+  /** A take where silence is the point (Charades, Zoom In, Don't Laugh, the reveal, Film my reaction): the sound
+   *  guard stays off. A quiet room through the iPhone's voice processing can read as exact zeros, and the guard then
+   *  swapped mics mid-take and told the person to stop (Charades with Chase, 12-13). */
+  private quietTake = false;
+
+  async start(kind: 'video' | 'audio' = 'video', opts: { videoBits?: number; quiet?: boolean } = {}) {
     if (this.testP) await this.testP.catch(() => null);
     if (!this.stream) throw new Error('camera off');
     if (this.noCam) kind = 'audio';
@@ -424,7 +429,7 @@ export class Studio {
       try { const t = await freshMic(true); if (t) { this.setMic(t); mic = t; } } catch (e) { console.warn('mic refresh', e); }
     }
     let audioTrack: MediaStreamTrack | undefined = mic;
-    this.heard = false; this.guarded = false; this.rawAn = null;
+    this.heard = false; this.guarded = false; this.rawAn = null; this.quietTake = !!opts.quiet;
     this.looksUsed = new Set([this.look]); this.voicesUsed = new Set([this.voice]);
     try {
       const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -471,7 +476,7 @@ export class Studio {
     this.rec = rec; this.t0 = performance.now(); this.pausedMs = 0; this.pausedAt = 0; this.endedAt = 0;
     (rec as unknown as { _ext: string })._ext = ext;
     this.thumbP = kind === 'video' ? new Promise(res => setTimeout(() => this.snapshot().then(res), 450)) : Promise.resolve(null);
-    this.startGuard(rec);
+    if (this.quietTake) clearInterval(this.guardT); else this.startGuard(rec);
   }
 
   /** Put a new mic track into this studio's stream (the camera picture is left alone). */
@@ -595,7 +600,7 @@ export class Studio {
     }
     this.stopping = false;
     clearInterval(this.guardT);
-    const silent = this.guarded && !this.heard;
+    const silent = this.guarded && !this.heard && !this.quietTake;
     if (this.rec === rec) {
       this.rec = null; this.endedAt = 0; this.analyser = null; this.dropCapTrack();
       this.audio?.stop(); this.audio?.ctx.close().catch(() => {}); this.audio = null;

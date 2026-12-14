@@ -453,7 +453,8 @@ export function ChatScreen({ chatId }: { chatId: string }) {
     if (settling.current || s.recording) return;
     settling.current = true;
     try {
-      await s.start(aOnly ? 'audio' : 'video');
+      // mimed game turns are meant to be silent: no sound guard, no 'mic is not picking up sound' mid-act
+      await s.start(aOnly ? 'audio' : 'video', { quiet: !!turn && (turn.kind === 'charades' || turn.kind === 'zoom') });
       settling.current = false;
       recStart();
       setRecording(true); setElapsed(0);
@@ -492,8 +493,9 @@ export function ChatScreen({ chatId }: { chatId: string }) {
     if (!rec) return;
     if (rec.duration < 1) { toast('Too short. Tap once to start, tap again to send.'); return; }
     if (rec.blob.size < 1000) { toast('That one came out empty. Please try again.'); return; }
-    // a dead mic (pure digital silence the whole take) never goes out without asking. Mimed game turns are left alone.
-    if (rec.silent && !(turn && (turn.kind === 'charades' || turn.kind === 'zoom'))) {
+    // a dead mic (pure digital silence the whole take) never goes out without asking. Mimed game turns never get here
+    // (their takes are quiet ones, so silent is never set).
+    if (rec.silent) {
       const go = await ask({ title: 'No sound on this one', body: 'The mic picked up nothing at all, so this holler would play silent. Send it anyway, or toss it and record again?', yes: 'Send it silent', no: 'Toss it' });
       if (!go) { toast('Tossed. Tap to record again.'); return; }
     }

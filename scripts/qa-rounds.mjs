@@ -16,6 +16,17 @@ const b = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined, 
 { const nc = b.newContext.bind(b); b.newContext = async (...a) => { const c = await nc(...a); await c.addInitScript(() => { try { localStorage.setItem('holler.releaseMs', '300'); } catch { /* */ } }); return c; }; }
 const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, permissions: ['camera', 'microphone'] };
 const P = await Promise.all([0, 1, 2].map(async () => (await b.newContext(phone)).newPage()));
+// a mic that goes dead (exact zeros) on demand, like an iPhone's in a silent room: window.__deadMic = true kills the
+// held mic and every fresh one. A Charades act is a quiet take, so it must never warn about the mic (12-13).
+await P[0].context().addInitScript(() => {
+  const orig = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  navigator.mediaDevices.getUserMedia = async c => {
+    const s = await orig(c);
+    if (c && c.audio) for (const t of s.getAudioTracks()) { window.__mics = [...(window.__mics || []), t]; if (window.__deadMic) t.enabled = false; }
+    return s;
+  };
+});
+const toastsNow = p => p.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | '));
 const [A, B, C] = P; const N = ['A', 'B', 'C'];
 const errs = [];
 P.forEach((p, i) => {
@@ -100,9 +111,15 @@ try {
   const actIt = async (p, i) => {
     await p.waitForSelector('.g-word'); await p.click('.g-word .chip'); await p.waitForTimeout(300);
     words[i] = (await p.textContent('.g-word p')).trim(); await shot(p, `11-${N[i]}-act-banner`);
-    await camFirst(p); await p.click('.rec'); await p.waitForTimeout(1500);
+    await camFirst(p);
+    if (i === 0) await p.evaluate(() => { window.__deadMic = true; for (const t of window.__mics || []) t.enabled = false; });
+    await p.click('.rec'); await p.waitForTimeout(1500);
     check(await p.locator('.g-word .chip').count() === 0, `${N[i]}: no Another word while recording`);
-    await p.waitForTimeout(10500);
+    const seen = new Set(); for (let k = 0; k < 42; k++) { (await toastsNow(p)).split(' | ').filter(Boolean).forEach(t => seen.add(t)); await p.waitForTimeout(250); }
+    if (i === 0) {
+      check(![...seen].some(t => /sound|mic/i.test(t)), `A: silent act on a dead mic, no mic warning (saw: ${[...seen].join(' / ') || 'none'})`);
+      await p.evaluate(() => { window.__deadMic = false; for (const t of window.__mics || []) t.enabled = true; });
+    }
     check(await p.locator('.g-banner').count() === 0, `${N[i]}: act sent itself at 10 seconds`);
     await p.waitForTimeout(6000);
   };

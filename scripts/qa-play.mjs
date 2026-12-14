@@ -71,6 +71,13 @@ try {
   await shot(A, '10-A-reaction-tile');
   await A.locator('.tile:has(.g-tile-pip)').first().click(); await A.waitForTimeout(2500);
   check(await A.locator('.player .g-pip').count() === 1, 'reaction plays with the original small');
+  // only the big one has sound, so the original never drowns out the reaction (12-13); swapping swaps the sound too
+  const sound = () => A.evaluate(() => { const [m, o] = document.querySelectorAll('.player .stage > video'); return { main: !m.muted, pip: !o.muted }; });
+  const s1 = await sound(); check(s1.main && !s1.pip, `reaction has the sound, the small original is muted (${JSON.stringify(s1)})`);
+  await A.evaluate(() => document.querySelector('.player .stage > video').pause());   // the test reaction is short: hold it on screen
+  await A.click('.g-pip-lab'); await A.waitForTimeout(400);
+  const s2 = await sound(); check(!s2.main && s2.pip, `after swap the original has the sound (${JSON.stringify(s2)})`);
+  await A.click('.g-pip-lab'); await A.waitForTimeout(300);
   await shot(A, '11-A-reaction-playing'); await A.keyboard.press('Escape'); await A.waitForTimeout(500);
 
   step('Pass It On: A starts and acts');

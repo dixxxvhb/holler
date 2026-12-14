@@ -250,7 +250,7 @@ function LaughWatch({ act, game, chat, me, studio, onCamWanted, onClose }: {
     if (camOn && st?.stream && !st.recording) {
       const lm = await loadFace();
       if (lm) { watcher.current = new SmileWatch(); setFaceOn(true); }
-      try { await st.start('video', { videoBits: 500_000 }); filming.current = true; } catch { /* plays on without filming */ }
+      try { await st.start('video', { videoBits: 500_000, quiet: true }); filming.current = true; } catch { /* plays on without filming */ }
     }
     try { await v.play(); } catch {
       if (filming.current && st?.recording) st.cancel();

@@ -86,7 +86,7 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
   const startFilm = async (on = film) => {
     if (!canFilm || !on || filming || review || !studio || studio.recording) return;
     try {
-      await studio.start('video', { videoBits: 500_000 });
+      await studio.start('video', { videoBits: 500_000, quiet: true });
       syncLog.current = [{ r: 0, o: Math.round((vid.current?.currentTime || 0) * 100) / 100, rate: vid.current?.playbackRate || 1, playing: true }];
       setFilming(true); setAfterEnd(false);
     } catch (e) { toast('Could not film: ' + (e as Error).message); }
@@ -132,8 +132,11 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
   const dur = polo?.duration || 0;
   const el = () => vid.current;
 
+  // the last one closes the player outside the state update (closing from inside it set the chat's state mid-render)
+  const idxRef = useRef(idx); idxRef.current = idx;
   const next = useCallback(() => {
-    setIdx(i => { if (i + 1 >= items.length) { onClose(); return i; } return i + 1; });
+    if (idxRef.current + 1 >= items.length) { onClose(); return; }
+    setIdx(i => Math.min(i + 1, items.length - 1));
   }, [items.length, onClose]);
   const prev = () => setIdx(i => Math.max(0, i - 1));
   const close = () => { if (filming) void stopFilm(onClose); else onClose(); };
@@ -315,14 +318,16 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
       )}
 
       <div className="stage" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { clearTimeout(holdTimer.current); start0.current = null; setDragY(0); }}>
-        <video ref={vid} playsInline preload="auto" className={`p-video ${polo.kind === 'video' ? '' : 'gone'} ${orig && swap ? 'g-pip' : ''}`}
+        {/* a reaction plays beside its original: only the big one has sound (Chase's reaction 12-13 was drowned out by the
+            original playing over it at full volume; iPhone ignores .volume, so it is on or off). Swap to hear the other. */}
+        <video ref={vid} playsInline preload="auto" muted={!!orig && swap} className={`p-video ${polo.kind === 'video' ? '' : 'gone'} ${orig && swap ? 'g-pip' : ''}`}
           onLoadedData={() => setLoading(false)} onCanPlay={() => setLoading(false)} onTimeUpdate={onTime} onEnded={ended}
           onError={() => { if (vid.current?.getAttribute('src')) { setLoading(false); toast('This one would not play here'); } }}
           onPlay={() => { const e = vid.current; if (e) e.playbackRate = speed; }}
           onPlaying={() => { markSeen(); if (filming) mark(true); else void startFilm(); }} onPause={() => mark(false)} onSeeked={() => mark()} onRateChange={() => mark()}
           onClick={orig && swap ? e => { e.stopPropagation(); setSwap(false); } : undefined} />
         {orig && origSrc && (
-          <SyncedVideo src={origSrc} sync={sync} main={mainEl} className={swap ? 'p-video g-orig-big' : 'g-pip'} onClick={() => setSwap(s => !s)} />
+          <SyncedVideo src={origSrc} sync={sync} main={mainEl} muted={!swap} className={swap ? 'p-video g-orig-big' : 'g-pip'} onClick={() => setSwap(s => !s)} />
         )}
         {orig && origSrc && <button type="button" className={`g-pip-lab ${swap ? 'big' : ''}`} onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()} onClick={() => setSwap(s => !s)} aria-label="Swap which video is big"><Icon name="swap" size={14} /> {swap ? (author?.id === me.id ? 'You' : author?.name.split(' ')[0]) : (orig.author === me.id ? 'Yours' : (members.find(m => m.id === orig.author)?.name.split(' ')[0] || 'Theirs'))}</button>}
         {polo.reactTo && !orig && <span className="g-gone">The holler this reacts to is gone.</span>}
