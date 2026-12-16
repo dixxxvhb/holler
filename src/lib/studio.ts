@@ -16,7 +16,31 @@ export type Recording = {
   kind: 'video' | 'audio'; effects: Record<string, unknown>;
   /** true when the mic sent nothing but digital silence for the whole take (a dead mic, not a quiet room) */
   silent?: boolean;
+  /** true when the mic was live but barely picked anything up all take (Brittin 12-14: -67 dB, no warning then) */
+  faint?: boolean;
+  /** set when the finished file holds much less than was recorded: seconds really in the file */
+  kept?: number;
 };
+
+/** A whole take's sound level under -58 dB is a near-dead mic. In the 12-15 audit every real holler sat at -44 dB
+ *  or louder (a quiet room included); Brittin's near-silent one was -67 dB. */
+export const FAINT_RMS = 0.00126;
+/** looks: guard looks this take (4 a second); rms: the take's overall level. Under 3 s is never judged. */
+export function isFaint(looks: number, rms: number) { return looks >= 12 && rms < FAINT_RMS; }
+/** The file holds much less than the clock counted (11-27: 102 s recorded, 27 s in the file). */
+export function lostMuch(counted: number, inFile: number) { return isFinite(inFile) && inFile > 0 && inFile < counted - 3 && inFile < counted * 0.85; }
+/** How long to wait for the recorder's last piece: longer takes take longer to close on an older iPhone. */
+export const stopWaitMs = (sec: number) => Math.min(10_000, 3000 + Math.max(0, sec) * 20);
+
+/** What is really in a finished file: its length and picture size, read by the browser. Gives up after 3 s. */
+async function mediaFacts(blob: Blob): Promise<{ duration: number; w: number; h: number }> {
+  const url = URL.createObjectURL(blob);
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata';
+  try {
+    await new Promise<void>(res => { v.onloadedmetadata = () => res(); v.onerror = () => res(); setTimeout(res, 3000); v.src = url; });
+    return { duration: v.duration, w: v.videoWidth, h: v.videoHeight };
+  } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
+}
 
 function pickMime(kind: 'video' | 'audio'): { mime: string; ext: string } {
   const R = typeof MediaRecorder !== 'undefined' ? MediaRecorder : null;
@@ -100,6 +124,10 @@ export class Studio {
   private guardT = 0;
   private heard = false;
   private guarded = false;
+  // 12-15: the take's overall sound level, from the guard's looks at the raw mic
+  private looks = 0;
+  private sumSq = 0;
+  private samples = 0;
   private bus: GainNode | null = null;
   /** every look used in this recording, for the record */
   looksUsed = new Set<string>();
@@ -430,11 +458,13 @@ export class Studio {
       try { const t = await freshMic(true); if (t) { this.setMic(t); mic = t; } } catch (e) { console.warn('mic refresh', e); }
     }
     let audioTrack: MediaStreamTrack | undefined = mic;
-    this.heard = false; this.guarded = false; this.rawAn = null; this.quietTake = !!opts.quiet;
+    // closed again if this take falls back to the plain mic (an iPhone only allows a few open at once)
+    let made: AudioContext | null = null;
+    this.heard = false; this.guarded = false; this.rawAn = null; this.quietTake = !!opts.quiet; this.looks = 0; this.sumSq = 0; this.samples = 0;
     this.looksUsed = new Set([this.look]); this.voicesUsed = new Set([this.voice]);
     try {
       const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new AC();
+      const ctx = new AC(); made = ctx;
       // WebKit can leave resume() pending with no tap behind it (a timer start): never wait on it for long
       if (ctx.state === 'suspended') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 1000))]);
       if (ctx.state !== 'running') throw new Error('audio asleep');
@@ -442,13 +472,17 @@ export class Studio {
       const raw = ctx.createAnalyser(); raw.fftSize = 2048; src.connect(raw); this.rawAn = raw;
       const an = ctx.createAnalyser(); an.fftSize = 512; this.analyser = an;
       const dest = ctx.createMediaStreamDestination();
-      const bus = ctx.createGain(); bus.connect(dest); bus.connect(an);
+      // a limiter on the way to the file: loud laughs used to clip hard at 0 dB (12-15 audit, most hollers)
+      const lim = ctx.createDynamicsCompressor();
+      lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.15;
+      lim.connect(dest);
+      const bus = ctx.createGain(); bus.connect(lim); bus.connect(an);
       this.recSrc = src; this.bus = bus;
       this.audio = { ctx, stop: () => { this.voiceNode?.stop(); this.voiceNode = null; this.recSrc = null; this.bus = null; } };
       await this.routeVoice(this.voice);
       audioTrack = dest.stream.getAudioTracks()[0];
       this.guarded = true;
-    } catch (e) { console.warn('voice off', e); audioTrack = mic; this.audio?.ctx.close().catch(() => {}); this.audio = null; this.analyser = null; this.rawAn = null; }
+    } catch (e) { console.warn('voice off', e); audioTrack = mic; (this.audio?.ctx || made)?.close().catch(() => {}); this.audio = null; this.analyser = null; this.rawAn = null; }
 
     let tracks: MediaStreamTrack[] = [];
     if (kind === 'video') {
@@ -524,7 +558,8 @@ export class Studio {
         return;
       }
       this.rawAn.getFloatTimeDomainData(buf);
-      let peak = 0; for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i]); if (v > peak) peak = v; }
+      let peak = 0, sq = 0; for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i]); sq += v * v; if (v > peak) peak = v; }
+      this.looks++; this.sumSq += sq; this.samples += buf.length;
       if (peak > 0 && !(mic && mic.muted)) {
         this.heard = true; deadSince = 0;
         if (lost && !gaveUp) { lost = false; this.onSound?.('fixed'); }
@@ -589,19 +624,20 @@ export class Studio {
 
   async stop(): Promise<Recording | null> {
     const rec = this.rec; if (!rec) return null;
-    const duration = this.elapsed();
+    let duration = this.elapsed();
     this.stopping = true;
     // never hang here: a recorder the phone already stopped fires no second 'stop', and an iPhone
     // recorder has been seen to never answer at all, which left the screen stuck on recording
     if (rec.state !== 'inactive') {
       if (rec.state === 'paused') { try { rec.resume(); } catch { /* */ } }
-      const done = new Promise<void>(r => { rec.addEventListener('stop', () => r(), { once: true }); setTimeout(r, 3000); });
+      const done = new Promise<void>(r => { rec.addEventListener('stop', () => r(), { once: true }); setTimeout(r, stopWaitMs(duration)); });
       try { rec.stop(); } catch { /* already stopped */ }
       await done;
     }
     this.stopping = false;
     clearInterval(this.guardT);
     const silent = this.guarded && !this.heard && !this.quietTake;
+    const faint = this.guarded && this.heard && !this.quietTake && isFaint(this.looks, this.samples ? Math.sqrt(this.sumSq / this.samples) : 0);
     if (this.rec === rec) {
       this.rec = null; this.endedAt = 0; this.analyser = null; this.dropCapTrack();
       this.audio?.stop(); this.audio?.ctx.close().catch(() => {}); this.audio = null;
@@ -611,8 +647,17 @@ export class Studio {
     const blob = new Blob(chunks, { type: mime });
     const ext = mime.includes('webm') ? 'webm' : this.recKind === 'audio' ? 'm4a' : 'mp4';
     const thumb = await Promise.race([this.thumbP, new Promise<null>(r => setTimeout(() => r(null), 1500))]);
-    const { w, h } = this.size;
-    return { blob, mime, ext, duration, w, h, thumb, kind: this.recKind, silent,
+    let { w, h } = this.size;
+    // the length and size actually in the file, not the clock's: a locked phone or a recorder that dropped
+    // pieces made the stored length run long (12-15 audit), and Simple camera files are not always 720x1280
+    const real = await mediaFacts(blob).catch(() => null);
+    let kept: number | undefined;
+    if (real) {
+      if (lostMuch(duration, real.duration)) kept = real.duration;
+      if (isFinite(real.duration) && real.duration > 0) duration = Math.min(duration, real.duration);
+      if (this.recKind === 'video' && real.w > 0 && real.h > 0) { w = real.w; h = real.h; }
+    }
+    return { blob, mime, ext, duration, w, h, thumb, kind: this.recKind, silent, faint, kept,
       effects: { look: this.look, voice: this.voice, looks: [...this.looksUsed], voices: [...this.voicesUsed], text: this.text?.text || null, card: this.card ? this.card.text : undefined, scribbles: this.strokes.length > 0 } };
   }
 

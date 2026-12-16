@@ -654,6 +654,10 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; letter-sp
 .p-tools { position: absolute; right: 8px; bottom: calc(100% - 44px); display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0; padding: 4px; border-radius: 20px; background: var(--puck); }
 .pill-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 50px; min-height: 48px; padding: 0; border-radius: var(--r-ctl); background: none; color: var(--chalk); font: 700 14px var(--mono); }
 .pill-btn .lb { display: none; }
+/* 12-15: the player's side rail names each button under its icon (Delete was hard to find as a bare trash can) */
+.p-tools .pill-btn { flex-direction: column; gap: 2px; min-height: 54px; }
+.p-tools .pill-btn .lb { display: block; font: 600 10px/1 var(--body); color: var(--chalk-2); }
+.p-tools .pill-btn.on .lb { color: inherit; }
 .pill-btn.on { background: none; color: var(--room); }
 .pill-btn.reply { width: 100%; min-height: 54px; margin: 0; border-radius: var(--r-pill); background: var(--room); color: var(--on-color); font: 700 16px var(--body); }
 

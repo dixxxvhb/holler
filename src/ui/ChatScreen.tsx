@@ -83,6 +83,7 @@ export function ChatScreen({ chatId }: { chatId: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const tickRef = useRef(0);
   const [paused, setPaused] = useState(false);
+  const awayPaused = useRef(false);
   const local = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
   const keep = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
   const [timer, setTimer] = useState(() => Number(local('holler.timer', '0')));
@@ -250,10 +251,21 @@ export function ChatScreen({ chatId }: { chatId: string }) {
     const unhold = holdWhile(() => !!studio.current?.stream || !!studio.current?.recording);
     const vis = () => {
       if (document.hidden) {
-        if (studio.current?.recording) return;
+        // a locked phone or a switched app used to keep the clock running on a take that had stopped
+        // filling (11-27: 102 s counted, 27 s in the file). Pause it instead; it waits for a tap to go on.
+        const s = studio.current;
+        if (s?.recording) {
+          if (s.paused) return;
+          if (s.pause()) { setPaused(true); awayPaused.current = true; }
+          else void finishRef.current();
+          return;
+        }
         if (studio.current?.stream) { studio.current.close(); setCamState('off'); }
         if (camMode() !== 'off') releaseSoon(releaseMs());
-      } else if (wantedRef.current && camStateRef.current === 'off') void startRef.current();
+      } else {
+        if (awayPaused.current) { awayPaused.current = false; if (studio.current?.paused) toast('Paused while you were away. Tap Resume to keep going, or send it.'); }
+        if (wantedRef.current && camStateRef.current === 'off') void startRef.current();
+      }
     };
     document.addEventListener('visibilitychange', vis);
     return () => {
@@ -498,7 +510,12 @@ export function ChatScreen({ chatId }: { chatId: string }) {
     if (rec.silent) {
       const go = await ask({ title: 'No sound on this one', body: 'The mic picked up nothing at all, so this holler would play silent. Send it anyway, or toss it and record again?', yes: 'Send it silent', no: 'Toss it' });
       if (!go) { toast('Tossed. Tap to record again.'); return; }
+    } else if (rec.faint) {
+      // a live mic that barely heard anything (Brittin 12-14: 8 s at -67 dB went out with no word)
+      const go = await ask({ title: 'Barely any sound', body: 'The mic hardly picked anything up, so this holler may be too quiet to hear. Send it anyway, or toss it and record again?', yes: 'Send it', no: 'Toss it' });
+      if (!go) { toast('Tossed. Tap to record again.'); return; }
     }
+    if (rec.kept) toast(`Heads up: only the first ${Math.round(rec.kept)} seconds made it into this one.`);
     // drawings are one-shot: clear them after a send (a Charades drawing used to stay on for the next holler)
     // text on the picture stays on until you remove it (Dixon's call, 11-26)
     const clearInk = () => { if (s.strokes.length) { s.strokes = []; s.markDirty(); bump(x => x + 1); } };

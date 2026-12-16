@@ -20,6 +20,7 @@ await p.click('label.toggle:has-text("Look before sending")');
 await p.waitForTimeout(1200);
 await p.goto(BASE + chatHash); await p.waitForTimeout(2500);
 await camFirst(p); await p.waitForTimeout(800);
+const sizes = []; p.on('request', r => { if (/rpc\/holler_finish_polo/.test(r.url())) { try { const j = JSON.parse(r.postData() || '{}'); sizes.push([j.p_w, j.p_h]); } catch { /* */ } } });
 const raw = await p.locator('video.raw-video').count();
 const looks = await p.locator('.rail-btn:has-text("Looks")').count();
 await camFirst(p); await p.click('.rec'); await p.waitForTimeout(2000); await camFirst(p); await p.click('.rec');
@@ -41,5 +42,7 @@ await p2.screenshot({ path: 'shots/22-linked-device.png' });
 const chats = await p2.locator('.chat-card').count();
 await p2.click('button.tab[data-tab="you"]'); await p2.waitForSelector('input[aria-label="Your name"]');   // who is signed in: You shows the name
 const linked = { code: lcode, chats, me: await p2.inputValue('input[aria-label="Your name"]') };
-console.log(JSON.stringify({ raw, looksHidden: looks === 0, linked, errs }));
+console.log(JSON.stringify({ raw, looksHidden: looks === 0, linked, errs, sizes }));
+// 12-15: the stored size is the file's own (it was always 720x1280, even for a sideways Simple camera picture)
+if (!sizes.length || sizes.some(([w, h]) => w === 720 && h === 1280)) console.log('FAIL simple camera size', JSON.stringify(sizes)); else console.log('ok  simple camera stores its real size');
 await b.close();

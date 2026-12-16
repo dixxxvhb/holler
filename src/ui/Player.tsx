@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, mediaUrl, prefetch, publicUrl, type ChatFull, type Person, type Polo } from '../lib/api';
 import { send as liveSend } from '../lib/live';
 import { removeMine, sendRecording } from '../lib/outbox';
-import type { Recording, Studio } from '../lib/studio';
+import { MAX_BYTES, MAX_SEC, type Recording, type Studio } from '../lib/studio';
 import type { Card } from '../games/content/cardDecks';
 import { loadGames } from '../games/load';
 import { LiveFace, SyncedVideo, filmOn, readSync, setFilm, type SyncPoint } from '../games/reaction';
@@ -101,6 +101,15 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
     then.current = action || null;
     setReview({ rec, url: URL.createObjectURL(rec.blob), sync: syncLog.current, of: polo, origUrl: origSrcFor.current });
   };
+  // a reaction has the same length cap as any holler (it had none: a long watch filmed past what can upload)
+  const stopFilmRef = useRef(stopFilm); stopFilmRef.current = stopFilm;
+  useEffect(() => {
+    if (!filming || !studio) return;
+    const t = setInterval(() => {
+      if (studio.elapsed() >= MAX_SEC || studio.bytes >= MAX_BYTES) { clearInterval(t); toast('That is the longest a reaction can be'); void stopFilmRef.current(); }
+    }, 500);
+    return () => clearInterval(t);
+  }, [filming, studio]);
   const origSrcFor = useRef<string | null>(null);
   useEffect(() => { origSrcFor.current = src; }, [src]);
   const closeReview = (send: boolean) => {
@@ -386,8 +395,8 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
           {polo.kind !== 'text' && <button className="pill-btn" onClick={cycleSpeed} aria-label="Speed">{speed}x</button>}
           {segs.length > 0 && <button className={`pill-btn ${cc ? 'on' : ''}`} onClick={() => setCc(c => !c)} aria-label="Captions" aria-pressed={cc}><Icon name="cc" size={20} /><span className="lb">Captions</span></button>}
           <button className={`pill-btn ${polo.savedBy.includes(me.id) ? 'on' : ''}`} onClick={() => void save()} aria-label={polo.savedBy.includes(me.id) ? 'Saved' : 'Save'}><Icon name="bookmark" size={20} fill={polo.savedBy.includes(me.id) ? 'currentColor' : undefined} /><span className="lb">{polo.savedBy.includes(me.id) ? 'Saved' : 'Save'}</span></button>
-          {polo.path && <button className="pill-btn" onClick={() => void download()} aria-label="Download"><Icon name="download" size={20} /></button>}
-          {polo.author === me.id && !standalone && <button className="pill-btn" onClick={() => void del()} aria-label="Delete"><Icon name="trash" size={20} /></button>}
+          {polo.path && <button className="pill-btn" onClick={() => void download()} aria-label="Download"><Icon name="download" size={20} /><span className="lb">Download</span></button>}
+          {polo.author === me.id && !standalone && <button className="pill-btn" onClick={() => void del()} aria-label="Delete"><Icon name="trash" size={20} /><span className="lb">Delete</span></button>}
           {cardId && onAnswerCard && !standalone && <button className="pill-btn g-cardans" onClick={() => { const id = cardId; void stopFilm(() => { onClose(); onAnswerCard(id); }); }} aria-label="Answer this card"><Icon name="cards" size={20} /><span className="lb">Answer this card</span></button>}
         </div>
         <div className="reacts">

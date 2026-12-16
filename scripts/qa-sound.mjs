@@ -23,7 +23,13 @@ const deadMic = () => {
     const s = await orig(c);
     if (c && c.audio) {
       window.__micAsks++;
-      if (window.__zeroMics > 0) {
+      if (localStorage.getItem('qa.faintMic')) {
+        // a live mic that barely hears anything: a tone about 60 dB down (Brittin's 12-14 holler sat at -67 dB)
+        const ctx = new AudioContext(); const dest = ctx.createMediaStreamDestination();
+        const o = ctx.createOscillator(); const g = ctx.createGain(); g.gain.value = 0.001; o.connect(g); g.connect(dest); o.start();
+        for (const t of s.getAudioTracks()) { s.removeTrack(t); t.stop(); }
+        s.addTrack(dest.stream.getAudioTracks()[0]);
+      } else if (window.__zeroMics > 0) {
         window.__zeroMics--;
         const ctx = new AudioContext(); const dest = ctx.createMediaStreamDestination();   // nothing connected: exact zeros
         for (const t of s.getAudioTracks()) { s.removeTrack(t); t.stop(); }
@@ -39,7 +45,8 @@ const page = async () => {
   await c.addInitScript(deadMic);
   const p = await c.newPage();
   p.on('pageerror', e => console.log('pageerror', e.message));
-  p.rpcs = []; p.uploads = [];
+  p.rpcs = []; p.uploads = []; p.durations = [];
+  p.on('request', r => { if (/rpc\/holler_finish_polo/.test(r.url())) { try { p.durations.push(JSON.parse(r.postData() || '{}').p_duration); } catch { /* */ } } });
   p.on('request', r => { const m = r.url().match(/rpc\/(holler_\w+)/); if (m) p.rpcs.push(m[1]); const u = r.url().match(/storage\/v1\/object\/holler\/(.+\.(mp4|webm|m4a))/); if (u) p.uploads.push(u[1]); });
   return p;
 };
@@ -107,6 +114,35 @@ try {
   check(!/sound|mic/i.test(t3) && !(await p.locator('text=No sound on this one').count()), 'healthy mic: no warning, no question');
   await p.waitForTimeout(7000);
   check(p.rpcs.slice(n3).includes('holler_finish_polo'), 'healthy take sent');
+
+  // 4. a faint mic (live, never exact zeros, so the guard leaves it be): asked before sending
+  await p.evaluate(() => localStorage.setItem('qa.faintMic', '1')); await p.reload(); await p.waitForTimeout(2500);
+  await camFirst(p); await p.click('.rec');
+  const t4 = await watchToasts(p, 4500);
+  check(!/Reconnecting|not picking up/.test(t4), 'faint mic: no dead-mic swap');
+  const n4 = p.rpcs.length;
+  await camFirst(p); await p.click('.rec');
+  await p.waitForSelector('text=Barely any sound', { timeout: 6000 }).catch(() => {});
+  check(await p.locator('text=Barely any sound').count(), 'asks before sending a near-silent holler');
+  await p.screenshot({ path: `${OUT}/4-faint.png` });
+  await p.click('button:has-text("Toss it")'); await p.waitForTimeout(3000);
+  check(!p.rpcs.slice(n4).includes('holler_start_polo'), 'faint "Toss it" sends nothing');
+  await p.evaluate(() => localStorage.removeItem('qa.faintMic'));
+
+  // 5. the phone locks mid-take: the take pauses (the clock used to run on, 11-27: 102 s counted, 27 s in the file)
+  await p.reload(); await p.waitForTimeout(2500);
+  const setHidden = h => p.evaluate(h => { Object.defineProperty(document, 'hidden', { get: () => h, configurable: true }); Object.defineProperty(document, 'visibilityState', { get: () => h ? 'hidden' : 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, h);
+  await camFirst(p); await p.click('.rec'); await p.waitForTimeout(2500);
+  await setHidden(true); await p.waitForTimeout(5000);
+  check(await p.locator('button[aria-label="Keep recording"]').count(), 'locking the phone pauses the take');
+  await setHidden(false);
+  const t5 = await watchToasts(p, 1500);
+  check(/Paused while you were away/.test(t5), 'coming back says it is paused');
+  await p.click('button[aria-label="Keep recording"]'); await p.waitForTimeout(2000);
+  const n5 = p.durations.length;
+  await camFirst(p); await p.click('.rec'); await p.waitForTimeout(9000);
+  const d5 = p.durations[n5];
+  check(d5 > 3 && d5 < 6.5, `the stored length leaves out the locked time (${d5} s for about 4.5 s recorded, 9.5 s on the clock)`);
 } catch (e) { console.log('ERROR', e.message); checks.push(false); }
 console.log(checks.filter(Boolean).length + '/' + checks.length);
 await b.close();

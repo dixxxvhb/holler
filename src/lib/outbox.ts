@@ -45,13 +45,17 @@ async function store(fn: (s: IDBObjectStore) => IDBRequest | void): Promise<unkn
 const persist = (o: Outgoing, me: string) => store(s => { s.put({ key: o.key, chat: o.chat, me, rec: o.rec, transcript: o.transcript, serverId: o.serverId, path: o.polo.path, thumb: o.polo.thumb, tus: o.tus ?? null, at: o.reservedAt ?? Date.now() } satisfies Saved); });
 const forget = (key: string) => store(s => { s.delete(key); });
 
+/** Upload spots are only open for 2 hours after they are reserved (holler_upload_ok); after 100 minutes, start over. */
+const STALE_MS = 100 * 60 * 1000;
+export const reservationStale = (at: number | undefined, now = Date.now()) => !!at && now - at > STALE_MS;
+
 let resumed = false;
 export async function resumeOutbox(me: string, onSent?: (p: Polo) => void) {
   if (resumed) return; resumed = true;
   const all = ((await store(s => s.getAll())) as Saved[] | undefined) || [];
   for (const sv of all) {
     if (sv.me !== me || items.has(sv.key)) continue;
-    const stale = Date.now() - sv.at > 100 * 60 * 1000; // path reservations last 2 hours
+    const stale = reservationStale(sv.at); // path reservations last 2 hours
     const o = make(sv.key, sv.chat, me, sv.rec, sv.transcript);
     if (!stale && sv.serverId) { o.serverId = sv.serverId; o.polo.path = sv.path ?? null; o.polo.thumb = sv.thumb ?? null; o.tus = sv.tus ?? null; o.reservedAt = sv.at; }
     else if (sv.serverId) {
@@ -109,6 +113,19 @@ async function run(o: Outgoing, onSent?: (p: Polo) => void) {
   const signal = o.abort.signal;
   try {
     let reserved: Polo;
+    // a send that sat failed (no signal, a Retry much later) still held a spot the server had closed, so every
+    // Retry was refused (12-15 audit). If the file already landed, finishing hands it over; if not, start fresh.
+    if (o.serverId && reservationStale(o.reservedAt)) {
+      try {
+        const fin = await api.finishPolo(o.serverId, { duration: o.rec.duration, w: o.rec.w, h: o.rec.h, transcript: o.transcript, effects: o.rec.effects, hasThumb: !!o.polo.thumb });
+        o.done = true; emit(); void forget(o.key); release(o, 60_000);
+        liveSend(o.chat, 'polo', { id: fin.id }); o.onSent?.(fin);
+        return;
+      } catch {
+        void api.deletePolo(o.serverId).catch(() => { /* the old spot is just let go */ });
+        o.serverId = undefined; o.tus = null; o.reservedAt = undefined;
+      }
+    }
     if (o.serverId) reserved = { ...o.polo, id: o.serverId } as Polo;
     else {
       reserved = await api.startPolo(o.chat, o.rec.kind, o.rec.ext, o.rec.mime, null);
