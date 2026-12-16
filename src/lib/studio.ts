@@ -29,21 +29,22 @@ function pickMime(kind: 'video' | 'audio'): { mime: string; ext: string } {
 }
 
 // ---- quality (11-28) ----
-// One tier for everyone: a 720x1280 picture that lands at about 1.5 megabits a second in the file.
+// One tier for everyone: a 720x1280 picture that lands at about 0.9 megabits a second in the file.
+// 12-15: Dixon traded a softer picture for longer hollers (was 1.5 Mbps and 3 minutes; now 0.9 and 5).
 // Measured 11-27 with a real face clip (scripts/measure.mjs, and supabase/limits-survey.sql for what real phones wrote):
 //   Chrome writes what it is asked for: asked 1,500 kbps, got 1,502, 11.7 MB a minute with sound.
 //   Safari and every iPhone browser write about 1.7x what they are asked for (asked 900 at 540 wide, real phones
 //   averaged 1,390 and peaked at 1,640; asked 1,500 at 720 wide, got 2,560). So those are asked for less.
-// MAX_SEC is the longest holler: 3 minutes is about 35 MB, and still under the 50 MB per-file limit on a phone
+// MAX_SEC is the longest holler: 5 minutes is about 36 MB, and still under the 50 MB per-file limit on a phone
 // running at its measured worst. MAX_BYTES ends a take early if a recorder ever runs hotter than that, so no
 // holler is too big to send.
-export const TARGET_BITS = 1_500_000;
+export const TARGET_BITS = 900_000;
 const RUNS_OVER = (() => {
   try { const ua = navigator.userAgent; return /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg\/|OPR\/|Android/.test(ua) ? 1.7 : 1; } catch { return 1; }
 })();
 export const VIDEO_BITS = Math.round(TARGET_BITS / RUNS_OVER);
 export const AUDIO_BITS = 64_000;
-export const MAX_SEC = 180;
+export const MAX_SEC = 300;
 export const MAX_BYTES = 46_000_000;
 
 export class Studio {
