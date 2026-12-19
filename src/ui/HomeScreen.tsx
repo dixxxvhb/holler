@@ -10,10 +10,11 @@ import { enablePush, pushState } from '../lib/push';
 
 function PushNudge() {
   const [st, setSt] = useState('');
-  const [hide, setHide] = useState(() => { try { return !!localStorage.getItem('holler.pushnudge'); } catch { return false; } });
+  // dismissed: asks again a week later while pings are still off (it used to go away for good, and two friends never had pings)
+  const [hide, setHide] = useState(() => { try { const v = Number(localStorage.getItem('holler.pushnudge') || 0); return v > 1 && Date.now() - v < 7 * 86400_000; } catch { return false; } });
   useEffect(() => { void pushState().then(setSt); }, []);
   if (hide || st !== 'off') return null;
-  const done = () => { try { localStorage.setItem('holler.pushnudge', '1'); } catch { /* */ } setHide(true); };
+  const done = () => { try { localStorage.setItem('holler.pushnudge', String(Date.now())); } catch { /* */ } setHide(true); };
   return (
     <div className="hint">
       <div><b>Want a ping when someone hollers?</b><span>Even when Holler is closed.</span>

@@ -263,7 +263,11 @@ export function ChatScreen({ chatId }: { chatId: string }) {
         if (studio.current?.stream) { studio.current.close(); setCamState('off'); }
         if (camMode() !== 'off') releaseSoon(releaseMs());
       } else {
-        if (awayPaused.current) { awayPaused.current = false; if (studio.current?.paused) toast('Paused while you were away. Tap Resume to keep going, or send it.'); }
+        if (awayPaused.current) {
+          awayPaused.current = false;
+          const s = studio.current;
+          if (s?.paused) { void s.revive(); toast('Paused while you were away. Tap Resume to keep going, or send it.'); }
+        }
         if (wantedRef.current && camStateRef.current === 'off') void startRef.current();
       }
     };
@@ -398,7 +402,7 @@ export function ChatScreen({ chatId }: { chatId: string }) {
 
   const togglePause = () => {
     const s = studio.current; if (!s?.recording) return;
-    if (s.paused) { if (s.resume()) { setPaused(false); recStart(); } }
+    if (s.paused) { s.wakeAudio(); if (s.resume()) { setPaused(false); recStart(); } }
     else if (s.pause()) { setPaused(true); recStop(); }
     else toast('This browser cannot pause a recording');
   };

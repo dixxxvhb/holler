@@ -154,11 +154,17 @@ export class Studio {
     if (this.noCam) { await acquireMic(); if (shared.cam) shared.cam.enabled = false; }
     else await acquire(this.facing);
     this.attach();
-    // with no camera there is nothing to play, and play() on an empty video never settles
-    if (!this.noCam) await this.video.play().catch(() => { /* iOS needs a gesture sometimes; frames still flow */ });
+    // with no camera there is nothing to play, and play() on an empty video never settles. Neither does play() on a
+    // camera the phone still holds muted after the app was in the back: never wait on it for long (12-19: coming back
+    // from Maps could leave the room on 'starting' until Holler was closed)
+    if (!this.noCam) await settle(this.video.play(), 2500);
     this.canvas.width = w; this.canvas.height = h;
     this.overlay.width = w; this.overlay.height = h; this.ovDirty = true;
+    // an iPhone can take the WebGL context away while the app is in the back; the picture then froze on its last
+    // frame (and a take recorded that frame). Build it again, or fall back to the plain camera.
+    if (this.gl && this.gl.isContextLost()) { this.gl = null; this.glOk = false; this.progs.clear(); }
     if (!this.gl && !this.simple) this.initGL();
+    if (!this.glOk && !this.simple && !this.noCam && this.glTried) this.goSimple();
     cancelAnimationFrame(this.raf);
     const loop = () => { this.draw(); this.raf = requestAnimationFrame(loop); };
     loop();
@@ -183,7 +189,7 @@ export class Studio {
       await acquire(next, true);
       this.facing = next;
       this.attach();
-      await this.video.play().catch(() => {});
+      await settle(this.video.play(), 2500);
       await waitFrames(this.video);
       return true;
     } catch (e) {
@@ -220,9 +226,18 @@ export class Studio {
     }
   }
 
+  private glTried = false;
+  private glWatch = false;
   private initGL() {
+    this.glTried = true;
+    if (!this.glWatch) {
+      this.glWatch = true;
+      // preventDefault asks for the context back; when it comes, everything on it is gone and is built again
+      this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.glOk = false; }, false);
+      this.canvas.addEventListener('webglcontextrestored', () => { this.gl = null; this.progs.clear(); if (!this.simple) this.initGL(); }, false);
+    }
     const gl = this.canvas.getContext('webgl', { preserveDrawingBuffer: true, premultipliedAlpha: false, antialias: false });
-    if (!gl) return;
+    if (!gl || gl.isContextLost()) return;
     try {
       this.gl = gl;
       const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -234,6 +249,9 @@ export class Studio {
       this.texV = mk(0); this.texO = mk(1); this.texP = mk(2); this.texM = mk(3);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 1, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array([255]));
       this.program(0);
+      // a rebuilt context has an empty scribble/text layer, and WebGL draws an empty texture as solid black over the
+      // camera: upload it again on the next frame
+      this.ovDirty = true;
       this.glOk = true;
     } catch (e) { console.warn('webgl off', e); this.glOk = false; this.gl = null; }
   }
@@ -532,16 +550,7 @@ export class Studio {
       if (!lost) { lost = true; this.onSound?.('lost'); }
       try {
         const t = await freshMic(true);
-        const ctx = this.audio?.ctx;
-        if (t && ctx && this.rec === rec) {
-          this.setMic(t);
-          const src = ctx.createMediaStreamSource(new MediaStream([t]));
-          const old = this.recSrc;
-          if (this.voiceNode) src.connect(this.voiceNode.inG); else if (this.bus) src.connect(this.bus);
-          if (this.rawAn) src.connect(this.rawAn);
-          this.recSrc = src;
-          try { old?.disconnect(); } catch { /* */ }
-        }
+        if (t && this.rec === rec) this.plugMic(t);
       } catch (e) { console.warn('mic swap', e); }
       deadSince = performance.now(); fixing = false;
     };
@@ -570,6 +579,48 @@ export class Studio {
       if (!deadSince) deadSince = now;
       else if (now - deadSince > 1500) void fix();
     }, 250);
+  }
+
+  /** Feed a new mic into the running take's sound (the recorder records the Web Audio bus, so it never notices). */
+  private plugMic(t: MediaStreamTrack) {
+    const ctx = this.audio?.ctx; if (!ctx) return;
+    this.setMic(t);
+    if (this.recSrc && (this.recSrc.mediaStream.getAudioTracks()[0] === t)) return;
+    const src = ctx.createMediaStreamSource(new MediaStream([t]));
+    const old = this.recSrc;
+    if (this.voiceNode) src.connect(this.voiceNode.inG); else if (this.bus) src.connect(this.bus);
+    if (this.rawAn) src.connect(this.rawAn);
+    this.recSrc = src;
+    try { old?.disconnect(); } catch { /* */ }
+  }
+
+  /** Wake the take's sound. Call it inside a tap (Resume): iPhone only restarts suspended audio for a tap. */
+  wakeAudio() {
+    const ctx = this.audio?.ctx;
+    if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {});
+    this.wake();
+  }
+
+  /** Back on screen with a take paused (the person went to Maps or Messages): the phone muted the camera and mic and
+   *  may have dropped the picture, so a resumed take used to record a frozen frame (12-19). Get the camera, mic and
+   *  picture going again under the paused take. Simple camera records the camera track itself, so only its sound
+   *  can be fixed. */
+  async revive() {
+    if (!this.stream) return;
+    try {
+      if (this.noCam) await acquireMic();
+      else await acquire(this.facing);
+    } catch (e) { console.warn('revive', e); return; }
+    const glTake = this.recording && this.recKind === 'video' && !!this.capTrack;
+    if (!this.recording || glTake || this.noCam || this.recKind === 'audio') this.attach();
+    if (shared.mic && this.recording) this.plugMic(shared.mic);
+    if (!this.noCam) await settle(this.video.play(), 2500);
+    if (this.gl?.isContextLost() && !this.recording) { this.gl = null; this.glOk = false; this.progs.clear(); this.initGL(); }
+    const ctx = this.audio?.ctx;
+    if (ctx && ctx.state !== 'running') await settle(ctx.resume(), 1000);
+    cancelAnimationFrame(this.raf);
+    const loop = () => { this.draw(); this.raf = requestAnimationFrame(loop); };
+    loop();
   }
 
   /** Put a voice chain between the mic and the recorder; swaps cleanly mid-recording. */
@@ -699,7 +750,9 @@ const micConstraints: MediaTrackConstraints = { echoCancellation: true, noiseSup
 
 async function acquire(facing: string, forceCam = false) {
   cancelRelease();
-  const camOk = live(shared.cam) && shared.facing === facing && !forceCam;
+  // a camera the phone muted while Holler was in the back may come back by itself: give it a moment, then get a fresh one
+  if (live(shared.cam) && shared.cam!.muted && !forceCam) await unmuted(shared.cam!, 1200);
+  const camOk = live(shared.cam) && !shared.cam!.muted && shared.facing === facing && !forceCam;
   if (camOk && hearing(shared.mic)) { shared.cam!.enabled = true; return; }
   if (camOk && live(shared.mic)) {
     // camera fine, mic muted by the phone: swap the mic only
@@ -719,6 +772,12 @@ async function acquire(facing: string, forceCam = false) {
   shared.cam?.stop(); shared.mic?.stop(); shared.cam = shared.mic = null;
   const s = await navigator.mediaDevices.getUserMedia({ video: camConstraints(facing), audio: micConstraints });
   shared.cam = s.getVideoTracks()[0]; shared.mic = s.getAudioTracks()[0]; shared.facing = facing;
+}
+
+/** Resolves when the track unmutes, or after ms. */
+function unmuted(t: MediaStreamTrack, ms: number): Promise<void> {
+  if (!t.muted) return Promise.resolve();
+  return new Promise(res => { const f = () => { t.removeEventListener('unmute', f); res(); }; t.addEventListener('unmute', f); setTimeout(f, ms); });
 }
 
 /** A mic that really sends sound. force = always ask anew (the held one is muted or feeding zeros). With the camera
@@ -767,6 +826,11 @@ export function releaseSoon(ms: number) {
 
 /** Camera light off, permission kept. The mic is left alone (see above): nothing records unless a take is running. */
 export function pauseMedia() { if (shared.cam) shared.cam.enabled = false; }
+
+/** Wait for a promise, but never longer than ms (WebKit leaves some media promises pending for good). */
+function settle(p: Promise<unknown>, ms: number): Promise<void> {
+  return Promise.race([p.then(() => {}, () => {}), new Promise<void>(r => setTimeout(r, ms))]);
+}
 
 function waitFrames(v: HTMLVideoElement) {
   return new Promise<void>(res => {

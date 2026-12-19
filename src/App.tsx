@@ -15,6 +15,7 @@ import './ui/shell.css';
 import { UpdateCard } from './ui/Update';
 import { ding } from './lib/sound';
 import { startAwake } from './lib/awake';
+import { keepPush } from './lib/push';
 
 type Ctx = { home: Home | null; refresh: () => Promise<void>; go: (h: string) => void; route: string[] };
 const AppCtx = createContext<Ctx>(null as unknown as Ctx);
@@ -31,6 +32,13 @@ export default function App() {
   useEffect(() => { if (home && getToken()) saveHome(home); }, [home]);
   // the screen stays on while Holler is open and in front (it lets go after 5 quiet minutes)
   useEffect(() => { startAwake(); }, []);
+  // pings: sign this phone up again if the push service retired its address (on launch and on coming back)
+  useEffect(() => {
+    if (!signedIn) return;
+    void keepPush();
+    const f = () => { if (!document.hidden) void keepPush(); };
+    document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f);
+  }, [signedIn]);
   const lastRefresh = useRef(0);
   const [loadErr, setLoadErr] = useState('');
   const routeRef = useRef(route); routeRef.current = route;

@@ -69,3 +69,21 @@ export async function enablePush(): Promise<PushState> {
     return 'on';
   } catch { return 'off'; }
 }
+
+/** Keep this phone signed up for pings. The push service retires addresses now and then; the server drops a retired
+ *  one, and nothing signed the phone up again, so pings stopped for good (12-19: Chase and Brittin had none on file).
+ *  With permission already given, no question is asked: the phone's current address is (re)sent, or a new one made.
+ *  Runs at most every 6 hours. */
+export async function keepPush(): Promise<void> {
+  try {
+    if (!supported() || Notification.permission !== 'granted') return;
+    if (isIos() && !isStandalone()) return;
+    const last = Number(localStorage.getItem('holler.pushkeep') || 0);
+    if (Date.now() - last < 6 * 3600_000) return;
+    const reg = await registration(); if (!reg) return;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) as BufferSource });
+    await api.pushSub(sub.toJSON(), true);
+    localStorage.setItem('holler.pushkeep', String(Date.now()));
+  } catch { /* try again next launch */ }
+}

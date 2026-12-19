@@ -55,6 +55,14 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
   const [swap, setSwap] = useState(false);
   useEffect(() => { setSwap(false); setOrigSrc(null); if (orig?.path) void mediaUrl(orig.path).then(setOrigSrc); }, [orig?.id, orig?.path]);
   const mainEl = useCallback(() => vid.current, []);
+  // ---- sound that keeps going (12-19) ----
+  // An iPhone stops a <video> as soon as Holler leaves the screen (Maps, Messages, the lock screen), but lets an
+  // <audio> keep playing. So a holler's sound plays from a hidden <audio>, and the picture plays silent, following it.
+  // Leave for Maps and you keep hearing them, one after another; come back and the picture catches up. Reactions keep
+  // the old one-video way (their original is synced to the big video).
+  const snd = useRef<HTMLAudioElement>(null);
+  const useSnd = !!polo && polo.kind !== 'text' && !orig;
+  const useSndRef = useRef(useSnd); useSndRef.current = useSnd;
   // ---- Film my reaction ----
   const canFilm = !!onCamWanted && !standalone && !!polo && polo.author !== me.id && polo.kind !== 'text' && !!chat;
   const [film, setFilmS] = useState(() => (chat ? filmOn(chat.id) : false));
@@ -79,7 +87,7 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
   const filmT = useRef(0);
   const then = useRef<(() => void) | null>(null);
   const mark = (playing?: boolean) => {
-    const e = vid.current; if (!filming || !e || !studio) return;
+    const e = el(); if (!filming || !e || !studio) return;
     syncLog.current.push({ r: Math.round(studio.elapsed() * 100) / 100, o: Math.round(e.currentTime * 100) / 100, rate: e.playbackRate, playing: playing ?? !e.paused });
   };
   // on: the switch was just flipped on in this same tap (state hasn't caught up yet)
@@ -87,7 +95,7 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
     if (!canFilm || !on || filming || review || !studio || studio.recording) return;
     try {
       await studio.start('video', { videoBits: 500_000, quiet: true });
-      syncLog.current = [{ r: 0, o: Math.round((vid.current?.currentTime || 0) * 100) / 100, rate: vid.current?.playbackRate || 1, playing: true }];
+      syncLog.current = [{ r: 0, o: Math.round((el()?.currentTime || 0) * 100) / 100, rate: el()?.playbackRate || 1, playing: true }];
       setFilming(true); setAfterEnd(false);
     } catch (e) { toast('Could not film: ' + (e as Error).message); }
   };
@@ -95,7 +103,7 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
     clearTimeout(filmT.current);
     if (!filming || !studio) { action?.(); return; }
     setFilming(false); setAfterEnd(false);
-    const e = vid.current; if (e && !e.paused) e.pause();
+    const e = el(); if (e && !e.paused) e.pause();
     const rec = await studio.stop();
     if (!rec || rec.duration < 1 || rec.blob.size < 1000) { toast('That reaction came out empty'); action?.(); return; }
     then.current = action || null;
@@ -123,7 +131,7 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
   };
   useEffect(() => () => { if (studio?.recording) studio.cancel(); }, [studio]);
   // the camera came on while a holler is already playing: start filming now
-  useEffect(() => { const e = vid.current; if (studio && film && e && !e.paused) void startFilm(true); }, [studio]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const e = el(); if (studio && film && e && !e.paused) void startFilm(true); }, [studio]); // eslint-disable-line react-hooks/exhaustive-deps
   // ---- cards ----
   const cardId = typeof polo?.effects?.cardId === 'string' ? (polo.effects.cardId as string) : null;
   const [card, setCard] = useState<Card | undefined>();
@@ -139,7 +147,31 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
   const author = members.find(m => m.id === polo?.author) || (polo?.author === me.id ? me : undefined);
   const segs = parseTranscript(polo?.transcript || null);
   const dur = polo?.duration || 0;
-  const el = () => vid.current;
+  /** the element whose time and sound count: the hidden <audio> (see above), or the video for reactions */
+  const el = (): HTMLMediaElement | null => (useSndRef.current ? snd.current : vid.current);
+  /** keep the silent picture on the sound's time (hard: jump now, e.g. back on screen) */
+  const follow = (hard?: boolean) => {
+    const a = snd.current, v = vid.current;
+    if (!useSndRef.current || !a || !v || !v.getAttribute('src')) return;
+    if (!v.muted) v.muted = true;
+    if (v.playbackRate !== a.playbackRate) v.playbackRate = a.playbackRate;
+    if (hard || Math.abs(v.currentTime - a.currentTime) > 0.3) { try { v.currentTime = a.currentTime; } catch { /* not loaded yet */ } }
+    if (a.paused && !v.paused) v.pause();
+    else if (!a.paused && v.paused && !document.hidden) void v.play().catch(() => {});
+  };
+  const followRef = useRef(follow); followRef.current = follow;
+  useEffect(() => {
+    const f = () => { if (!document.hidden) followRef.current(true); };
+    document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f);
+  }, []);
+  // iPhone: say this is playback, so the sound carries on in the back (left on 'ambient' it stops); while filming a
+  // reaction the mic is in use too
+  useEffect(() => {
+    const as = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (!as) return;
+    try { as.type = filming ? 'play-and-record' : 'playback'; } catch { /* */ }
+    return () => { try { as.type = 'auto'; } catch { /* */ } };
+  }, [filming]);
 
   // the last one closes the player outside the state update (closing from inside it set the chat's state mid-render)
   const idxRef = useRef(idx); idxRef.current = idx;
@@ -161,6 +193,34 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
     next();
   };
 
+  // lock screen, Control Center and car buttons: who is talking, and next / back / pause. iPhone keeps a web app's
+  // sound going in the back only when it plays as media, and these are how you move through hollers from Maps.
+  const acts = useRef({ next: () => {}, prev: () => {}, toggle: () => {}, seek: (_t: number) => {} });
+  useEffect(() => {
+    const ms = 'mediaSession' in navigator ? navigator.mediaSession : null;
+    if (!ms || !polo) return;
+    const who = author?.id === me.id ? 'You' : author?.name || 'Someone';
+    try {
+      ms.metadata = new MediaMetadata({
+        title: polo.kind === 'text' ? `${who}: ${(polo.body || '').slice(0, 60)}` : who,
+        artist: chat?.name || 'Holler', album: 'Holler',
+        artwork: polo.thumb ? [{ src: publicUrl(polo.thumb), sizes: '360x640', type: 'image/jpeg' }] : [],
+      });
+    } catch { /* older phones */ }
+    const set = (a: MediaSessionAction, f: MediaSessionActionHandler | null) => { try { ms.setActionHandler(a, f); } catch { /* not offered here */ } };
+    set('play', () => acts.current.toggle());
+    set('pause', () => acts.current.toggle());
+    set('nexttrack', () => acts.current.next());
+    set('previoustrack', () => acts.current.prev());
+    set('seekbackward', d => acts.current.seek(-(d.seekOffset || 10)));
+    set('seekforward', d => acts.current.seek(d.seekOffset || 10));
+    return () => {
+      for (const a of ['play', 'pause', 'nexttrack', 'previoustrack', 'seekbackward', 'seekforward'] as MediaSessionAction[]) set(a, null);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [polo?.id, author?.name]);
+  useEffect(() => () => { try { if ('mediaSession' in navigator) navigator.mediaSession.metadata = null; } catch { /* */ } }, []);
+
   // seen once it actually plays (a note once it is shown), not when swiped past or still loading
   const seenIds = useRef(new Set<string>());
   const markSeen = () => {
@@ -177,7 +237,7 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
     let gone = false;
     setSrc(null); setT(0); setPaused(false); setNeedTap(false); setDl(null); shown.current = new Set(); clearTimeout(textTimer.current);
     // stop the last one now: left playing under the next one's download, it was heard, and its end skipped this one
-    const v = vid.current; if (v && v.getAttribute('src')) { v.pause(); v.removeAttribute('src'); v.load(); }
+    for (const v of [vid.current, snd.current]) if (v && v.getAttribute('src')) { v.pause(); v.removeAttribute('src'); v.load(); }
     if (polo.kind === 'text') {
       markSeen();
       setLoading(false); vid.current?.pause();
@@ -196,8 +256,11 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
   useEffect(() => { const e = el(); if (e) e.playbackRate = speed; });
   // start each one; if the browser wants a tap first (iPhone sound rules), ask for one
   useEffect(() => {
-    const e = vid.current; if (!e || !src) return;
+    const e = el(); if (!e || !src) return;
     e.src = src; e.playbackRate = speed;
+    // the silent picture under the sound
+    const v = vid.current;
+    if (useSndRef.current && v && polo?.kind === 'video') { v.muted = true; v.src = src; v.playbackRate = speed; void v.play().catch(() => {}); }
     e.play().then(() => setNeedTap(false)).catch(err => { if (err?.name === 'NotAllowedError') { setNeedTap(true); setLoading(false); } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
@@ -286,6 +349,12 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
     if (!rest.length) { onClose(); return; }
     setItems(rest); setIdx(i => Math.min(i, rest.length - 1)); onChanged?.();
   };
+  acts.current = {
+    next: () => goNext(),
+    prev: () => { const m = el(); if (m && m.currentTime > 2) { m.currentTime = 0; setT(0); } else goPrev(); },   // like a music app
+    toggle: () => togglePause(),
+    seek: (d: number) => { const m = el(); if (m) { m.currentTime = Math.max(0, Math.min((m.duration || 0) - 0.2, m.currentTime + d)); setT(m.currentTime); } },
+  };
   const cycleSpeed = () => { const s = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; setSpeed(s); void api.updateMe({ prefs: { speed: s } }); };
 
   useEffect(() => {
@@ -297,6 +366,12 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
   });
 
   if (!polo) return null;
+  // what the element that keeps the time and sound reports (the <audio>, or the video for reactions)
+  const clockEv = {
+    onLoadedData: () => setLoading(false), onCanPlay: () => setLoading(false), onEnded: ended,
+    onError: () => { if (el()?.getAttribute('src')) { setLoading(false); toast('This one would not play here'); } },
+    onPlaying: () => { markSeen(); if (filming) mark(true); else void startFilm(); },
+  };
   const caption = segs.length ? [...segs].reverse().find(s => s.t <= t + 0.3)?.text || (t < (segs[0]?.t ?? 0) ? '' : '') : '';
   const viewers = polo.views.filter(v => v.who !== polo.author).map(v => members.find(m => m.id === v.who)).filter(Boolean) as Person[];
   const realDur = dur || (el()?.duration && isFinite(el()!.duration) ? el()!.duration : 0);
@@ -329,12 +404,20 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
       <div className="stage" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { clearTimeout(holdTimer.current); start0.current = null; setDragY(0); }}>
         {/* a reaction plays beside its original: only the big one has sound (Chase's reaction 12-13 was drowned out by the
             original playing over it at full volume; iPhone ignores .volume, so it is on or off). Swap to hear the other. */}
-        <video ref={vid} playsInline preload="auto" muted={!!orig && swap} className={`p-video ${polo.kind === 'video' ? '' : 'gone'} ${orig && swap ? 'g-pip' : ''}`}
-          onLoadedData={() => setLoading(false)} onCanPlay={() => setLoading(false)} onTimeUpdate={onTime} onEnded={ended}
-          onError={() => { if (vid.current?.getAttribute('src')) { setLoading(false); toast('This one would not play here'); } }}
-          onPlay={() => { const e = vid.current; if (e) e.playbackRate = speed; }}
-          onPlaying={() => { markSeen(); if (filming) mark(true); else void startFilm(); }} onPause={() => mark(false)} onSeeked={() => mark()} onRateChange={() => mark()}
-          onClick={orig && swap ? e => { e.stopPropagation(); setSwap(false); } : undefined} />
+        {useSnd ? (
+          <>
+            <video ref={vid} playsInline preload="auto" muted className={`p-video ${polo.kind === 'video' ? '' : 'gone'}`} />
+            <audio ref={snd} preload="auto" {...clockEv} onTimeUpdate={() => { onTime(); follow(); }}
+              onPlay={() => { const e = snd.current; if (e) e.playbackRate = speed; follow(true); }}
+              onPause={() => { mark(false); follow(); }} onSeeked={() => { mark(); follow(true); }} onRateChange={() => { mark(); follow(); }} />
+          </>
+        ) : (
+          <video ref={vid} playsInline preload="auto" muted={!!orig && swap} className={`p-video ${polo.kind === 'video' ? '' : 'gone'} ${orig && swap ? 'g-pip' : ''}`}
+            {...clockEv} onTimeUpdate={onTime}
+            onPlay={() => { const e = vid.current; if (e) e.playbackRate = speed; }}
+            onPause={() => mark(false)} onSeeked={() => mark()} onRateChange={() => mark()}
+            onClick={orig && swap ? e => { e.stopPropagation(); setSwap(false); } : undefined} />
+        )}
         {orig && origSrc && (
           <SyncedVideo src={origSrc} sync={sync} main={mainEl} muted={!swap} className={swap ? 'p-video g-orig-big' : 'g-pip'} onClick={() => setSwap(s => !s)} />
         )}
