@@ -1,7 +1,7 @@
 // Leaving Holler for Maps or Messages (12-19). Two fake people.
 //  Watching: the sound plays from a hidden <audio> and the picture plays silent and follows it; with the page hidden
 //  (and the video paused, as an iPhone does) the sound keeps going and moves on to the next holler; back on screen the
-//  picture catches up. Lock screen buttons (Media Session) name who is talking and skip.
+//  picture catches up. If the phone paused the sound too, it keeps going on return (unless you paused it). Lock screen buttons (Media Session) name who is talking and skip.
 //  Recording: leaving mid-take pauses it; the picture's WebGL context is lost meanwhile (an iPhone can do that);
 //  back on screen and Resume, the take records a live picture again and sends.
 // Usage: PW_CHANNEL=chrome node scripts/qa-background.mjs [baseUrl]   then: node scripts/clean-qa-remote.mjs
@@ -64,7 +64,7 @@ ok('the resumed take sends', await waitTiles(A, 1));
 // ---- two more hollers to watch in a row ----
 for (let i = 2; i <= 3; i++) {
   await A.waitForTimeout(2500); await camFirst(A);
-  await A.click('.rec'); await A.waitForTimeout(2600); await camFirst(A); await A.click('.rec');
+  await A.click('.rec'); await A.waitForTimeout(i === 3 ? 9000 : 2600); await camFirst(A); await A.click('.rec');
   await waitTiles(A, i);
 }
 await A.waitForTimeout(2500);
@@ -96,9 +96,19 @@ ok('next holler plays while away', s.idx > idx0 && s.a && !s.a.paused, JSON.stri
 await hide(B, false); await B.waitForTimeout(700);
 s = await st();
 ok('picture catches up on return', s.v && !s.v.paused && Math.abs(s.v.t - s.a.t) < 0.5, JSON.stringify(s));
+// leave again, and this time the phone pauses the sound too (it does when Holler is closed to the Home Screen):
+// back on screen it keeps going by itself (12-19: it stayed paused until a tap)
+await hide(B, true); await B.evaluate(() => { for (const m of document.querySelectorAll('.player audio, .player video')) m.pause(); });
+await B.waitForTimeout(500);
+s = await st(); ok('stays paused while away', s.a && s.a.paused, JSON.stringify(s));
+await hide(B, false); await B.waitForTimeout(900);
+s = await st(); ok('keeps going when you open it back up', s.a && !s.a.paused && s.v && !s.v.paused && !(await B.locator('.player .paused').count()), JSON.stringify(s));
 // lock screen buttons
 await B.evaluate(() => window.__ms.pause?.()); await B.waitForTimeout(400);
 s = await st(); ok('lock screen pause', s.a.paused && s.v.paused);
+// a pause you chose stays paused when you leave and come back
+await hide(B, true); await B.waitForTimeout(300); await hide(B, false); await B.waitForTimeout(900);
+s = await st(); ok('your own pause stays paused on return', s.a.paused && s.v.paused, JSON.stringify(s));
 await B.evaluate(() => window.__ms.play?.()); await B.waitForTimeout(600);
 s = await st(); ok('lock screen play', !s.a.paused);
 const before = s.idx;

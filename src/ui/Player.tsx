@@ -160,9 +160,24 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
     else if (!a.paused && v.paused && !document.hidden) void v.play().catch(() => {});
   };
   const followRef = useRef(follow); followRef.current = follow;
+  // Coming back to Holler (12-19): if the phone paused the sound while it was away (it does when Holler is closed to the
+  // Home Screen), keep going from the same spot. Only a pause the phone made: one you chose (tap, hold, lock screen,
+  // the delete question) stays paused, and so does a reaction take that is itself waiting on Resume.
+  const pausedRef = useRef(paused); pausedRef.current = paused;
+  const comeBack = () => {
+    followRef.current(true);
+    const e = el();
+    if (!polo || polo.kind === 'text' || pausedRef.current || needTap || review || afterEnd) return;
+    if (!e || !e.getAttribute('src') || !e.paused || e.ended) return;
+    if (filming && studio?.paused) return;
+    e.play().then(() => { setNeedTap(false); followRef.current(true); })
+      .catch(err => { if (err?.name === 'NotAllowedError') setNeedTap(true); });
+  };
+  const comeBackRef = useRef(comeBack); comeBackRef.current = comeBack;
   useEffect(() => {
-    const f = () => { if (!document.hidden) followRef.current(true); };
-    document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f);
+    const f = () => { if (!document.hidden) comeBackRef.current(); };
+    document.addEventListener('visibilitychange', f); window.addEventListener('pageshow', f);
+    return () => { document.removeEventListener('visibilitychange', f); window.removeEventListener('pageshow', f); };
   }, []);
   // iPhone: say this is playback, so the sound carries on in the back (left on 'ambient' it stops); while filming a
   // reaction the mic is in use too
@@ -195,7 +210,7 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
 
   // lock screen, Control Center and car buttons: who is talking, and next / back / pause. iPhone keeps a web app's
   // sound going in the back only when it plays as media, and these are how you move through hollers from Maps.
-  const acts = useRef({ next: () => {}, prev: () => {}, toggle: () => {}, seek: (_t: number) => {} });
+  const acts = useRef({ next: () => {}, prev: () => {}, play: () => {}, pause: () => {}, seek: (_t: number) => {} });
   useEffect(() => {
     const ms = 'mediaSession' in navigator ? navigator.mediaSession : null;
     if (!ms || !polo) return;
@@ -208,8 +223,8 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
       });
     } catch { /* older phones */ }
     const set = (a: MediaSessionAction, f: MediaSessionActionHandler | null) => { try { ms.setActionHandler(a, f); } catch { /* not offered here */ } };
-    set('play', () => acts.current.toggle());
-    set('pause', () => acts.current.toggle());
+    set('play', () => acts.current.play());
+    set('pause', () => acts.current.pause());
     set('nexttrack', () => acts.current.next());
     set('previoustrack', () => acts.current.prev());
     set('seekbackward', d => acts.current.seek(-(d.seekOffset || 10)));
@@ -352,7 +367,12 @@ export function Player({ chat, list, start, me, onClose, onReply, onChanged, sta
   acts.current = {
     next: () => goNext(),
     prev: () => { const m = el(); if (m && m.currentTime > 2) { m.currentTime = 0; setT(0); } else goPrev(); },   // like a music app
-    toggle: () => togglePause(),
+    // Play and Pause mean just that: both used to flip, so Pause on a sound the phone had already stopped started it
+    play: () => { const m = el(); if (polo.kind === 'text' ? paused : (needTap || !m || m.paused)) togglePause(); },
+    pause: () => {
+      if (polo.kind === 'text') { if (!paused) togglePause(); return; }
+      const m = el(); if (m && !m.paused) m.pause(); setPaused(true);
+    },
     seek: (d: number) => { const m = el(); if (m) { m.currentTime = Math.max(0, Math.min((m.duration || 0) - 0.2, m.currentTime + d)); setT(m.currentTime); } },
   };
   const cycleSpeed = () => { const s = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; setSpeed(s); void api.updateMe({ prefs: { speed: s } }); };
